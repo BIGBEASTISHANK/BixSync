@@ -36,7 +36,13 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
 
     // Debug logs
     println!();
-    crate::DebugLog(&format!("Started receiving file from client: {}", tcp.peer_addr().unwrap()), Color::Yellow);
+    crate::DebugLog(
+        &format!(
+            "Started receiving file from client: {}",
+            tcp.peer_addr().unwrap()
+        ),
+        Color::Yellow,
+    );
 
     tcp.read_exact(&mut sizeBuff)?;
     let SYNC_SIZE = u64::from_be_bytes(sizeBuff);
@@ -72,12 +78,20 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
 
     tcp.read_exact(&mut pathNameBuff)?;
     crate::DebugLog(
-        format!("Received file name: {}", String::from_utf8_lossy(&pathNameBuff)).as_str(),
+        format!(
+            "Received file name: {}",
+            String::from_utf8_lossy(&pathNameBuff)
+        )
+        .as_str(),
         Color::Green,
     );
     tcp.read_exact(&mut manifestNameBuff)?;
     crate::DebugLog(
-        format!("Received manifest name: {}", String::from_utf8_lossy(&manifestNameBuff)).as_str(),
+        format!(
+            "Received manifest name: {}",
+            String::from_utf8_lossy(&manifestNameBuff)
+        )
+        .as_str(),
         Color::Green,
     );
 
@@ -116,11 +130,13 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
             // Debug logs
             crate::DebugLog("Current manifest outdated... syncing", Color::Green);
 
-            let mut syncFile = File::create(format!(
-                "{}/{}.bixsync",
-                crate::SYNC_FOLDER_LOCATION,
-                PATH_NAME
-            ))?;
+            let syncFilePath = format!("{}/{}.bixsync", crate::SYNC_FOLDER_LOCATION, PATH_NAME);
+
+            if let Some(parent) = std::path::Path::new(&syncFilePath).parent() {
+                fs::create_dir_all(parent)?;
+            }
+
+            let mut syncFile = File::create(syncFilePath)?;
 
             // Receiving sync file
             receiveFile(&mut tcp, &mut syncFile, SYNC_SIZE)?;

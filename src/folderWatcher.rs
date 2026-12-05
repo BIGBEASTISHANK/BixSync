@@ -29,7 +29,7 @@ pub fn init() -> Result<()> {
     let (tx, rx) = mpsc::channel::<Result<Event>>();
 
     let mut watcher = notify::recommended_watcher(tx)?;
-    watcher.watch(PATH, RecursiveMode::NonRecursive)?;
+    watcher.watch(PATH, RecursiveMode::Recursive)?;
 
     // Debug message
     println!("FolderWatcher started");
@@ -75,6 +75,10 @@ pub fn init() -> Result<()> {
                                 || name.ends_with(".bixsync")
                         })
                     {
+                        continue;
+                    }
+
+                    if EVENT_PATH.is_dir() {
                         continue;
                     }
 
