@@ -19,7 +19,8 @@ struct PendingEvent {
 
 pub fn init() -> Result<()> {
     // Folder checker / creator
-    let PATH = Path::new(crate::SYNC_FOLDER_LOCATION);
+    let syncFolderLocationClone = crate::SYNC_FOLDER_LOCATION().clone();
+    let PATH = Path::new(&syncFolderLocationClone);
 
     if !PATH.exists() {
         fs::create_dir_all(PATH)?;
@@ -160,7 +161,7 @@ pub fn init() -> Result<()> {
                             let EVENT_PATH = EVENT_PATH
                                 .to_str()
                                 .unwrap()
-                                .replace(crate::SYNC_FOLDER_LOCATION, "")
+                                .replace(&crate::SYNC_FOLDER_LOCATION(), "")
                                 .trim_start_matches('/')
                                 .to_string();
 
@@ -186,7 +187,7 @@ pub fn init() -> Result<()> {
                             &EVENT_PATH
                                 .to_str()
                                 .unwrap()
-                                .replace(crate::SYNC_FOLDER_LOCATION, "")[1..]
+                                .replace(&crate::SYNC_FOLDER_LOCATION(), "")[1..]
                                 .to_string(),
                             None,
                         )?;

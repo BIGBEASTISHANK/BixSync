@@ -21,7 +21,7 @@ pub fn init(PATH: String, ipAddr: String) -> io::Result<()> {
     let SYNC_SIZE = syncfile.metadata()?.len();
     let MANIFEST_SIZE = manifestFile.metadata()?.len();
 
-    let FILE_NAME = &PATH.replace(crate::SYNC_FOLDER_LOCATION, "")[1..];
+    let FILE_NAME = &PATH.replace(&crate::SYNC_FOLDER_LOCATION(), "")[1..];
 
     // Debug logs
     println!();

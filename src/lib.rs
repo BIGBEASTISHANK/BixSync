@@ -3,8 +3,7 @@
 // Imports
 use colored::{Color, Colorize};
 use std::{
-    net::{IpAddr, UdpSocket},
-    sync::{LazyLock, Mutex},
+    env, fs, net::{IpAddr, UdpSocket}, path::PathBuf, sync::{LazyLock, Mutex},
 };
 
 use serde::{Deserialize, Serialize};
@@ -15,8 +14,6 @@ pub mod peers;
 pub mod sync;
 
 // Variables
-pub static SYNC_FOLDER_LOCATION: &str = "/home/ishank/bixsync";
-
 pub const PORT: u16 = 2637;
 pub const PEERS_FILE: &str = "peers.json";
 pub const MANIFEST_FILE: &str = "manifest.json";
@@ -41,6 +38,18 @@ pub struct ManifestStructure {
 }
 
 // Functions
+pub fn SYNC_FOLDER_LOCATION() -> String {
+    let HOME_DIR = env::var("HOME")
+        .expect("Home directory not found");
+
+    let SYNC_FOLDER = PathBuf::from(HOME_DIR).join("BixSync");
+
+    fs::create_dir_all(&SYNC_FOLDER)
+        .expect("Failed to create BixSync directory");
+
+    SYNC_FOLDER.to_string_lossy().into_owned()
+}
+
 #[cfg(debug_assertions)]
 pub fn DebugLog(msg: &str, color: Color) {
     println!("{} {}","[DEBUG]".color(Color::Blue), msg.color(color));

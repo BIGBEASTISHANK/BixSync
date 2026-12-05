@@ -109,7 +109,7 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
     // Receive manifest file
     let mut manifestFile = File::create(format!(
         "{}/{}.bixsync",
-        crate::SYNC_FOLDER_LOCATION,
+        crate::SYNC_FOLDER_LOCATION(),
         MANIFEST_NAME
     ))?;
     crate::DebugLog("Manifest file created", Color::BrightWhite);
@@ -119,7 +119,7 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
     drop(manifestFile);
     let mut manifestFile = File::open(format!(
         "{}/{}.bixsync",
-        crate::SYNC_FOLDER_LOCATION,
+        crate::SYNC_FOLDER_LOCATION(),
         MANIFEST_NAME
     ))?;
 
@@ -130,7 +130,7 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
             // Debug logs
             crate::DebugLog("Current manifest outdated... syncing", Color::Green);
 
-            let syncFilePath = format!("{}/{}.bixsync", crate::SYNC_FOLDER_LOCATION, PATH_NAME);
+            let syncFilePath = format!("{}/{}.bixsync", crate::SYNC_FOLDER_LOCATION(), PATH_NAME);
 
             if let Some(parent) = std::path::Path::new(&syncFilePath).parent() {
                 fs::create_dir_all(parent)?;
@@ -145,12 +145,12 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
             // Deleting manifest file & renaming file to original
             fs::remove_file(format!(
                 "{}/{}.bixsync",
-                crate::SYNC_FOLDER_LOCATION,
+                crate::SYNC_FOLDER_LOCATION(),
                 MANIFEST_NAME
             ))?;
             fs::rename(
-                format!("{}/{}.bixsync", crate::SYNC_FOLDER_LOCATION, PATH_NAME),
-                format!("{}/{}", crate::SYNC_FOLDER_LOCATION, PATH_NAME),
+                format!("{}/{}.bixsync", crate::SYNC_FOLDER_LOCATION(), PATH_NAME),
+                format!("{}/{}", crate::SYNC_FOLDER_LOCATION(), PATH_NAME),
             )?;
 
             // Debug logs
@@ -166,7 +166,7 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
             // Deleting files
             fs::remove_file(format!(
                 "{}/{}.bixsync",
-                crate::SYNC_FOLDER_LOCATION,
+                crate::SYNC_FOLDER_LOCATION(),
                 MANIFEST_NAME
             ))?;
 
