@@ -26,7 +26,6 @@ pub static SelfIpAddr: LazyLock<IpAddr> = LazyLock::new(|| {
 });
 
 // Debug Variables
-#[cfg(debug_assertions)]
 static ThreadCounter: Mutex<i8> = Mutex::new(0);
 
 // Structure
@@ -77,12 +76,10 @@ pub fn MANIFEST_FILE() -> String {
     CONFIG_DIR.join(MANIFEST_FILE_NAME).to_string_lossy().into_owned()
 }
 
-#[cfg(debug_assertions)]
 pub fn DebugLog(msg: &str, color: Color) {
     println!("{} {}","[DEBUG]".color(Color::Blue), msg.color(color));
 }
 
-#[cfg(debug_assertions)]
 pub fn ThreadReady() {
     let mut count = ThreadCounter.lock().unwrap();
     *count += 1;
