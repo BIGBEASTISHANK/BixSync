@@ -1,6 +1,6 @@
 # BixSync
 
-A lightweight, peer-to-peer local network file synchronization tool written in Rust. BixSync automatically discovers other devices on the same LAN and keeps a shared folder in sync across all of them in real time.
+A lightweight, peer-to-peer local network file synchronization tool written in Rust. BixSync automatically discovers other devices on the same LAN or network and keeps a shared folder in sync across all of them in real time.
 
 [![GitHub Release](https://img.shields.io/github/v/release/BIGBEASTISHANK/BixSync?style=flat-square)](https://github.com/BIGBEASTISHANK/BixSync/releases)
 [![Built with Rust](https://img.shields.io/badge/Built%20with-Rust-orange?style=flat-square&logo=rust)](https://www.rust-lang.org/)
