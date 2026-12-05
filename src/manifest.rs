@@ -10,7 +10,8 @@ pub fn init() -> io::Result<()> {
     // Debug message
     println!("Manifest checking started");
 
-    let PATH = Path::new(crate::MANIFEST_FILE);
+    let MFP_CLONE = crate::MANIFEST_FILE().clone();
+    let PATH = Path::new(&MFP_CLONE);
 
     if !PATH.exists() {
         match fs::write(PATH, "[]") {
@@ -25,7 +26,7 @@ pub fn init() -> io::Result<()> {
 }
 
 pub fn manifestUpdate(PATH: &str, updateId: Option<i32>) -> io::Result<()> {
-    let mut manifestFile = fs::File::open(crate::MANIFEST_FILE)?;
+    let mut manifestFile = fs::File::open(crate::MANIFEST_FILE())?;
 
     let mut manifestBuffer = String::new();
     manifestFile.read_to_string(&mut manifestBuffer)?;
@@ -66,7 +67,7 @@ pub fn manifestUpdate(PATH: &str, updateId: Option<i32>) -> io::Result<()> {
     let JSON = serde_json::to_string_pretty(&manifest)
         .map_err(|e| io::Error::new(io::ErrorKind::Other, e))?;
 
-    fs::write(crate::MANIFEST_FILE, JSON)?;
+    fs::write(crate::MANIFEST_FILE(), JSON)?;
     Ok(())
 }
 
@@ -80,7 +81,7 @@ pub fn compareManifest(incomingManifestFile: &mut File, syncFileName: String) ->
         serde_json::from_str(&incomingManifestFileContent)?;
 
     // Self Manifest
-    let mut selfManifestFile = File::open(crate::MANIFEST_FILE)?;
+    let mut selfManifestFile = File::open(crate::MANIFEST_FILE())?;
     let mut selfManifestFileContent = String::new();
     selfManifestFile.read_to_string(&mut selfManifestFileContent)?;
 

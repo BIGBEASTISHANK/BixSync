@@ -19,8 +19,8 @@ struct PendingEvent {
 
 pub fn init() -> Result<()> {
     // Folder checker / creator
-    let syncFolderLocationClone = crate::SYNC_FOLDER_LOCATION().clone();
-    let PATH = Path::new(&syncFolderLocationClone);
+    let SFL_CLONE = crate::SYNC_FOLDER_LOCATION().clone();
+    let PATH = Path::new(&SFL_CLONE);
 
     if !PATH.exists() {
         fs::create_dir_all(PATH)?;

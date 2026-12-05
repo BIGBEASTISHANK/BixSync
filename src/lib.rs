@@ -15,8 +15,7 @@ pub mod sync;
 
 // Variables
 pub const PORT: u16 = 2637;
-pub const PEERS_FILE: &str = "peers.json";
-pub const MANIFEST_FILE: &str = "manifest.json";
+pub const MANIFEST_FILE_NAME: &str = "manifest.json";
 
 pub static IgnoreFileSync: Mutex<Vec<String>> = Mutex::new(vec![]);
 
@@ -48,6 +47,34 @@ pub fn SYNC_FOLDER_LOCATION() -> String {
         .expect("Failed to create BixSync directory");
 
     SYNC_FOLDER.to_string_lossy().into_owned()
+}
+
+pub fn PEERS_FILE() -> String {
+    let HOME_DIR = env::var("HOME")
+        .expect("Home directory not found");
+
+    let CONFIG_DIR = PathBuf::from(HOME_DIR)
+        .join(".config")
+        .join("bixsync");
+
+    fs::create_dir_all(&CONFIG_DIR)
+        .expect("Failed to create BixSync config directory");
+
+    CONFIG_DIR.join("peers.json").to_string_lossy().into_owned()
+}
+
+pub fn MANIFEST_FILE() -> String {
+    let HOME_DIR = env::var("HOME")
+        .expect("Home directory not found");
+
+    let CONFIG_DIR = PathBuf::from(HOME_DIR)
+        .join(".config")
+        .join("bixsync");
+
+    fs::create_dir_all(&CONFIG_DIR)
+        .expect("Failed to create BixSync config directory");
+
+    CONFIG_DIR.join(MANIFEST_FILE_NAME).to_string_lossy().into_owned()
 }
 
 #[cfg(debug_assertions)]

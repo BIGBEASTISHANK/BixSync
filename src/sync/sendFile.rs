@@ -7,7 +7,7 @@ use colored::Color;
 
 pub fn init(PATH: String, ipAddr: String) -> io::Result<()> {
     let mut syncfile = File::open(&PATH)?;
-    let mut manifestFile = File::open(&crate::MANIFEST_FILE)?;
+    let mut manifestFile = File::open(&crate::MANIFEST_FILE())?;
 
     let ADDR = format!("{}:{}", ipAddr, crate::PORT)
         .to_socket_addrs()?
@@ -46,11 +46,11 @@ pub fn init(PATH: String, ipAddr: String) -> io::Result<()> {
         format!("Sent file name size: {} bytes", FILE_NAME.len()).as_str(),
         Color::Green,
     );
-    tcp.write_all(&crate::MANIFEST_FILE.len().to_be_bytes())?;
+    tcp.write_all(&crate::MANIFEST_FILE_NAME.len().to_be_bytes())?;
     crate::DebugLog(
         format!(
             "Sent manifest name size: {} bytes",
-            crate::MANIFEST_FILE.len()
+            crate::MANIFEST_FILE().len()
         )
         .as_str(),
         Color::Green,
@@ -62,9 +62,9 @@ pub fn init(PATH: String, ipAddr: String) -> io::Result<()> {
         format!("Sent file name: {}", FILE_NAME).as_str(),
         Color::Green,
     );
-    tcp.write_all(crate::MANIFEST_FILE.as_bytes())?;
+    tcp.write_all(crate::MANIFEST_FILE_NAME.as_bytes())?;
     crate::DebugLog(
-        format!("Sent manifest name: {}", crate::MANIFEST_FILE).as_str(),
+        format!("Sent manifest name: {}", crate::MANIFEST_FILE_NAME).as_str(),
         Color::Green,
     );
 
