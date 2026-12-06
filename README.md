@@ -8,6 +8,13 @@ A lightweight, peer-to-peer local network file synchronization tool written in R
 
 ---
 
+> [!IMPORTANT]
+> **AI Use Declaration**
+> 
+> AI was used strictly for analysis and debugging. The entire codebase was written by a human developer, with no AI-generated code copied or pasted.
+
+---
+
 ## Features
 
 - **Automatic Peer Discovery** - Broadcasts and listens on the local network to find other devices running BixSync with zero manual IP configuration.
