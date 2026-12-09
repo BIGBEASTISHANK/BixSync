@@ -37,9 +37,40 @@ Syncthing is feature-rich, but requires manual peer pairing and carries heavier 
 ### Test Bed & Methodology
 
 - **Sender**: Arch Linux (`192.168.1.10`, `wlp128s20f3`)
-- **Receiver**: Fedora Linux in Oracle VirtualBox (`192.168.1.2`, Bridged Adapter, `1000 Mbps` virtual network)
-- **Network**: 5 GHz Wi-Fi 5 (`802.11ac`, `5180 MHz`, `-62 dBm`, `RX 585.0` / `TX 526.6 Mbit/s` PHY), Ping `0.284 / 0.532 / 0.730 ms` (`0%` loss)
-- **Workload**: `10 × 500 MiB` (`5,000 MiB` / `~4.88 GiB`) generated via Python `os.urandom` (`4 MiB` chunks, `os.fsync`), verified end-to-end with SHA-256 and `psutil` hardware monitoring (`0.5 s` interval)
+- **Receiver**: Fedora Linux running in Oracle VirtualBox (`192.168.1.2`, `enp0s8`, Bridged Adapter)
+- **Wireless Link**: 5 GHz Wi-Fi 5 (`802.11ac`, `5180 MHz`, `-62 dBm` signal)
+- **Ping Latency**: `0.284 ms` minimum / `0.532 ms` average / `0.730 ms` maximum (`9/9` packets, `0%` packet loss)
+
+#### iperf3 Host-to-VM Diagnostics
+
+These measurements are between the Arch Linux host and Fedora VirtualBox VM. They are **not measurements of physical Wi-Fi throughput**.
+
+| Test | Reported Rate | Transferred | Retransmissions |
+|---|---:|---:|---:|
+| Arch → Fedora (10 seconds) | `7.97 Gbits/sec` | `9.28 GBytes` | `63,013` |
+| Arch → Fedora (reverse, 30 seconds) | `23.1 Gbits/sec` | `80.8 GBytes` | `0` |
+| Arch → Fedora (4 parallel streams, 30 seconds) | `9.31 Gbits/sec` | `32.5 GBytes` | `288,775` |
+
+**Host Wi-Fi Interface Counter Diagnostic (10-second iperf3 test):**
+
+| Counter | Before | After | Difference |
+|---|---:|---:|---:|
+| RX bytes | `1,772,397,150` | `1,772,444,960` | `+47,810` |
+| TX bytes | `1,123,127,289` | `1,123,216,760` | `+89,471` |
+| **Total** | | | **`+137,281 bytes`** |
+
+Despite iperf3 reporting `9.28 GBytes` transferred, the host Wi-Fi interface counters increased by only `137,281` bytes. This indicates that the measured host-to-VM traffic was not reflected as ordinary traffic on the host Wi-Fi interface. The exact packet path has not been conclusively established.
+
+#### Workload & Benchmark Methodology
+
+- **Total Workload**: `10 × 500 MiB` files (`5,000 MiB` / approximately `4.88 GiB`)
+- **File Generation**: Python `os.urandom`, generated in `4 MiB` chunks, with `fsync` and sender-side SHA-256 hashing.
+- **Stability Detection**: Receiver polls every `0.2 s` and requires 5 consecutive checks at the expected `500 MiB` file size.
+- **Integrity Verification**: Receiver-side SHA-256 compared against sender-side hashes. All `10/10` files passed for both BixSync and Syncthing.
+- **Hardware Sampling**: `psutil` sampling every `0.5 s`, with a `5 s` idle baseline.
+- **Timing & Reporting**: End-to-end monotonic clock, starting before file generation and stopping after receiver-side verification and HTTP completion reporting (`:8765/report`).
+
+**Timing Note:** Effective workload rate is calculated as total workload size divided by end-to-end completion time. The measurement includes file generation, synchronization activity, receiver-side verification, and completion reporting. It is not a direct measurement of network throughput.
 
 ### Results
 
