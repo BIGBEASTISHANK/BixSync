@@ -30,6 +30,31 @@ A lightweight, peer-to-peer local network folder based file synchronization tool
 
 ---
 
+## Benchmark: BixSync vs. Syncthing
+
+Syncthing is feature-rich, but requires manual peer pairing and carries heavier runtime overhead. BixSync is built for instant, zero-setup LAN sync.
+
+### Test Bed & Methodology
+
+- **Sender**: Arch Linux (`192.168.1.10`, `wlp128s20f3`)
+- **Receiver**: Fedora Linux in Oracle VirtualBox (`192.168.1.2`, Bridged Adapter, `1000 Mbps` virtual network)
+- **Network**: 5 GHz Wi-Fi 5 (`802.11ac`, `5180 MHz`, `-62 dBm`, `RX 585.0` / `TX 526.6 Mbit/s` PHY), Ping `0.284 / 0.532 / 0.730 ms` (`0%` loss)
+- **Workload**: `10 × 500 MiB` (`5,000 MiB` / `~4.88 GiB`) generated via Python `os.urandom` (`4 MiB` chunks, `os.fsync`), verified end-to-end with SHA-256 and `psutil` hardware monitoring (`0.5 s` interval)
+
+### Results
+
+| Metric | BixSync | Syncthing | Comparison |
+|---|---:|---:|---|
+| **Total Elapsed Time (5,000 MiB)** | **35.312 s** | 146.954 s | **4.16× faster** |
+| **Aggregate Effective Throughput** | **141.59 MiB/s** | 34.03 MiB/s | **4.16× higher** |
+| **Average Time Per 500 MiB File** | **3.5312 s** | 14.6954 s | **~1/4 the time** |
+| **Process RSS (Arch Sender)** | **2.97–3.11 MiB** | 33.62–35.81 MiB | **~11× smaller** |
+| **Process RSS (Fedora Receiver)** | **2.73–2.84 MiB** | 30.72–30.78 MiB | **~11× smaller** |
+| **SHA-256 Integrity Checks** | 10 / 10 passed | 10 / 10 passed | Tie (0 errors) |
+| **Peer Setup** | **Zero config (auto-discovery)** | Manual device ID pairing | **Instant LAN** |
+
+---
+
 ## Getting Started
 
 ### Option 1: Download Pre-built Executable (Recommended)
