@@ -89,13 +89,73 @@ Despite iperf3 reporting `9.28 GBytes` transferred, the host Wi-Fi interface cou
 
 ## Getting Started
 
-### Option 1: Download Pre-built Executable (Recommended)
+### Option 1: Arch-based Distros (AUR)
 
-1. Go to the [Releases](https://github.com/BIGBEASTISHANK/BixSync/releases) page.
-2. Download the latest executable for your platform.
-3. Run the executable on each device connected to the same local network.
+Install [`bixsync-bin`](https://aur.archlinux.org/packages/bixsync-bin) using an AUR helper or manually:
 
-### Option 2: Build from Source
+- **With `paru`:**
+  ```bash
+  paru -S bixsync-bin
+  ```
+- **With `yay`:**
+  ```bash
+  yay -S bixsync-bin
+  ```
+- **Manual build:**
+  ```bash
+  git clone https://aur.archlinux.org/bixsync-bin.git
+  cd bixsync-bin
+  makepkg -si
+  ```
+
+Enable and start the user service:
+```bash
+systemctl --user enable --now bixsync.service
+```
+
+### Option 2: Fedora 43+ (COPR)
+
+Enable the [`bigbeastishank/bixsync-bin`](https://copr.fedorainfracloud.org/coprs/bigbeastishank/bixsync-bin/) COPR repository and install BixSync:
+
+```bash
+sudo dnf install dnf-plugins-core
+sudo dnf copr enable bigbeastishank/bixsync-bin
+sudo dnf install bixsync
+```
+
+Enable and start the user service:
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now bixsync.service
+```
+
+### Option 3: Other Linux Distros
+
+You can download the pre-built binary directly from the [Releases](https://github.com/BIGBEASTISHANK/BixSync/releases) page, or install system-wide via `curl`:
+
+```bash
+sudo install -d /opt/bixsync /usr/local/bin /usr/share/pixmaps /usr/lib/systemd/user
+sudo curl -fsSL https://github.com/BIGBEASTISHANK/BixSync/releases/latest/download/bixsync-linux-x86_64 -o /opt/bixsync/bixsync-linux-x86_64
+sudo chmod 755 /opt/bixsync/bixsync-linux-x86_64
+sudo ln -sf /opt/bixsync/bixsync-linux-x86_64 /usr/local/bin/bixsync
+sudo curl -fsSL https://bixsync.vercel.app/BixSync.png -o /usr/share/pixmaps/bixsync.png
+sudo curl -fsSL https://github.com/BIGBEASTISHANK/BixSync/releases/latest/download/bixsync.service -o /usr/lib/systemd/user/bixsync.service
+```
+
+Enable and start the user service:
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now bixsync.service
+```
+
+To remove BixSync:
+```bash
+systemctl --user disable --now bixsync.service
+sudo rm -rf /opt/bixsync /usr/local/bin/bixsync /usr/share/pixmaps/bixsync.png /usr/lib/systemd/user/bixsync.service
+systemctl --user daemon-reload
+```
+
+### Option 4: Build from Source
 
 **Prerequisites:** [Rust](https://www.rust-lang.org/tools/install) (edition 2024)
 
