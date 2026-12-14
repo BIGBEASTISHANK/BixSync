@@ -1,4 +1,4 @@
-use std::fs::File;
+use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::time::Duration;
@@ -7,7 +7,13 @@ use colored::Color;
 
 pub fn init(PATH: String, ipAddr: String) -> io::Result<()> {
     let mut syncfile = File::open(&PATH)?;
-    let mut manifestFile = File::open(&crate::MANIFEST_FILE())?;
+    let manifestFileData = {
+        let _LOCK = crate::MANIFEST_LOCK
+            .lock()
+            .map_err(|_| io::Error::other("Manifest mutex poisoned"))?;
+
+        fs::read(crate::MANIFEST_FILE())?
+    };
 
     let ADDR = format!("{}:{}", ipAddr, crate::PORT)
         .to_socket_addrs()?
@@ -19,7 +25,7 @@ pub fn init(PATH: String, ipAddr: String) -> io::Result<()> {
 
     // Get file sizes
     let SYNC_SIZE = syncfile.metadata()?.len();
-    let MANIFEST_SIZE = manifestFile.metadata()?.len();
+    let MANIFEST_SIZE = manifestFileData.len() as u64;
 
     let FILE_NAME = &PATH.replace(&crate::SYNC_FOLDER_LOCATION(), "")[1..];
 
@@ -29,7 +35,7 @@ pub fn init(PATH: String, ipAddr: String) -> io::Result<()> {
         &format!("Started sending file to {}", ipAddr),
         Color::Yellow,
     );
-    
+
     // Sending MAGIC
     let MAGIC = crate::MAGIC.as_str();
     tcp.write_all(MAGIC.as_bytes())?;
@@ -79,15 +85,7 @@ pub fn init(PATH: String, ipAddr: String) -> io::Result<()> {
     let mut buf = [0u8; 4096];
 
     // Send manifest file
-    loop {
-        let ITER = manifestFile.read(&mut buf)?;
-
-        if ITER == 0 {
-            break;
-        }
-
-        tcp.write_all(&buf[..ITER])?;
-    }
+    tcp.write_all(&manifestFileData)?;
     crate::DebugLog("Manifest file sent", Color::Green);
 
     // Send sync file

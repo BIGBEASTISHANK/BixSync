@@ -180,8 +180,13 @@ pub fn init() -> Result<()> {
 
                         // Debug Logs
                         println!();
-                        crate::DebugLog("Event Captured. Processing...", Color::Yellow);
-                        println!("Update/Create event: {:?}", EVENT_PATH);
+                        crate::DebugLog(
+                            &format!(
+                                "Event Captured at: {}. Processing...",
+                                EVENT_PATH.to_string_lossy()
+                            ),
+                            Color::Yellow,
+                        );
 
                         crate::manifest::manifestUpdate(
                             &EVENT_PATH
@@ -198,8 +203,6 @@ pub fn init() -> Result<()> {
                         for iter in PEERS {
                             let PATH = EVENT_PATH.to_str().unwrap().to_string();
                             let PEER = iter.to_string();
-
-                            println!("Sending file to {}", PEER);
 
                             thread::spawn(move || {
                                 match crate::sync::sendFile::init(PATH, PEER.clone()) {
@@ -221,8 +224,13 @@ pub fn init() -> Result<()> {
                 } else if EVENT.remove {
                     // Debug Logs
                     println!();
-                    crate::DebugLog("Event Captured. Processing...", Color::Yellow);
-                    println!("Delete event: {:?}", EVENT_PATH);
+                    crate::DebugLog(
+                        &format!(
+                            "Event Captured at: {}. Processing...",
+                            EVENT_PATH.to_string_lossy()
+                        ),
+                        Color::Yellow,
+                    );
                 }
             }
         }

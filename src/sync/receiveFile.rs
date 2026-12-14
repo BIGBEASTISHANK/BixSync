@@ -58,13 +58,14 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
         return Ok(());
     }
 
-    crate::DebugLog(
-        &format!("Received valid BixSync MAGIC with data: {}", MAGIC),
-        Color::Green,
-    );
-
     // Debug logs
     println!();
+
+    crate::DebugLog(
+        &format!("Received valid BixSync MAGIC with data: {}", MAGIC),
+        Color::Yellow,
+    );
+
     crate::DebugLog(
         &format!(
             "Started receiving file from client: {}",

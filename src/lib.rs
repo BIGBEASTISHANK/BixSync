@@ -33,6 +33,8 @@ pub static MAGIC: LazyLock<String> = LazyLock::new(|| {
     String::from(format!("BixSync-{}", VERSION))
 });
 
+pub static MANIFEST_LOCK: Mutex<()> = Mutex::new(());
+
 // Debug Variables
 static ThreadCounter: Mutex<i8> = Mutex::new(0);
 

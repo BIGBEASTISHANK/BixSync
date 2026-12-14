@@ -26,6 +26,10 @@ pub fn init() -> io::Result<()> {
 }
 
 pub fn manifestUpdate(PATH: &str, updateId: Option<i32>) -> io::Result<()> {
+    let _LOCK = crate::MANIFEST_LOCK
+        .lock()
+        .map_err(|_| io::Error::other("Manifest mutex poisoned"))?;
+
     let mut manifestFile = fs::File::open(crate::MANIFEST_FILE())?;
 
     let mut manifestBuffer = String::new();
@@ -81,11 +85,16 @@ pub fn compareManifest(incomingManifestFile: &mut File, syncFileName: String) ->
         serde_json::from_str(&incomingManifestFileContent)?;
 
     // Self Manifest
-    let mut selfManifestFile = File::open(crate::MANIFEST_FILE())?;
-    let mut selfManifestFileContent = String::new();
-    selfManifestFile.read_to_string(&mut selfManifestFileContent)?;
+    let SELF_MANIFEST_FILE_CONTENT = {
+        let _LOCK = crate::MANIFEST_LOCK
+            .lock()
+            .map_err(|_| io::Error::other("Manifest mutex poisoned"))?;
 
-    let SELF_JSON: Vec<crate::ManifestStructure> = serde_json::from_str(&selfManifestFileContent)?;
+        fs::read_to_string(crate::MANIFEST_FILE())?
+    };
+
+    let SELF_JSON: Vec<crate::ManifestStructure> =
+        serde_json::from_str(&SELF_MANIFEST_FILE_CONTENT)?;
     match SELF_JSON.iter().find(|&x| x.file == syncFileName) {
         Some(ENTRY) => {
             for ITER in 0..INCOMING_JSON.len() {
