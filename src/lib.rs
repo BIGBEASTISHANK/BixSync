@@ -56,24 +56,25 @@ pub fn SYNC_FOLDER_LOCATION() -> String {
     SYNC_FOLDER.to_string_lossy().into_owned()
 }
 
-pub fn PEERS_FILE() -> String {
+pub fn CONFIG_FOLDER_LOCATION() -> String {
     let HOME_DIR = env::var("HOME").expect("Home directory not found");
 
     let CONFIG_DIR = PathBuf::from(HOME_DIR).join(".config").join("bixsync");
 
     fs::create_dir_all(&CONFIG_DIR).expect("Failed to create BixSync config directory");
 
-    CONFIG_DIR.join("peers.json").to_string_lossy().into_owned()
+    CONFIG_DIR.to_string_lossy().into_owned()
+}
+
+pub fn PEERS_FILE() -> String {
+    PathBuf::from(CONFIG_FOLDER_LOCATION())
+        .join("peers.json")
+        .to_string_lossy()
+        .into_owned()
 }
 
 pub fn MANIFEST_FILE() -> String {
-    let HOME_DIR = env::var("HOME").expect("Home directory not found");
-
-    let CONFIG_DIR = PathBuf::from(HOME_DIR).join(".config").join("bixsync");
-
-    fs::create_dir_all(&CONFIG_DIR).expect("Failed to create BixSync config directory");
-
-    CONFIG_DIR
+    PathBuf::from(CONFIG_FOLDER_LOCATION())
         .join(MANIFEST_FILE_NAME)
         .to_string_lossy()
         .into_owned()

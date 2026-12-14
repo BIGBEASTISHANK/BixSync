@@ -137,24 +137,24 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
         .push(PATH_NAME.to_string());
 
     // Receive manifest file
-    let mut manifestFile = File::create(format!(
+    let mut incomingManifestFile = File::create(format!(
         "{}/{}.bixsync",
-        crate::SYNC_FOLDER_LOCATION(),
+        crate::CONFIG_FOLDER_LOCATION(),
         MANIFEST_NAME
     ))?;
     crate::DebugLog("Manifest file created", Color::BrightWhite);
 
-    receiveFile(&mut tcp, &mut manifestFile, MANIFEST_SIZE)?;
+    receiveFile(&mut tcp, &mut incomingManifestFile, MANIFEST_SIZE)?;
     crate::DebugLog("Manifest file received & saved", Color::Green);
-    drop(manifestFile);
-    let mut manifestFile = File::open(format!(
+    drop(incomingManifestFile);
+    let mut incomingManifestFile = File::open(format!(
         "{}/{}.bixsync",
-        crate::SYNC_FOLDER_LOCATION(),
+        crate::CONFIG_FOLDER_LOCATION(),
         MANIFEST_NAME
     ))?;
 
     // Comparing manifest
-    match compareManifest(&mut manifestFile, PATH_NAME.to_string()) {
+    match compareManifest(&mut incomingManifestFile, PATH_NAME.to_string()) {
         // Receive sync file
         Ok(_) => {
             // Debug logs
@@ -175,7 +175,7 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
             // Deleting manifest file & renaming file to original
             fs::remove_file(format!(
                 "{}/{}.bixsync",
-                crate::SYNC_FOLDER_LOCATION(),
+                crate::CONFIG_FOLDER_LOCATION(),
                 MANIFEST_NAME
             ))?;
             fs::rename(
