@@ -18,15 +18,46 @@ pub fn init() {
     loop {
         let (SIZE, SENDER) = SOCKET.recv_from(&mut buf).unwrap();
 
-        let MSG = String::from_utf8_lossy(&buf[..SIZE]);
+        let IP = SENDER.ip().to_string();
 
-        if !MSG.contains("\"app\":\"bixsync\"") {
+        // Ignoring self
+        if IP == crate::SelfIpAddr.to_string() {
             continue;
         }
 
-        let IP = SENDER.ip().to_string();
+        let MSG = String::from_utf8_lossy(&buf[..SIZE]);
 
-        if IP == crate::SelfIpAddr.to_string() || peers.contains(&IP) {
+        if !MSG.contains("\"app\":\"bixsync\"") {
+            // Debug Log
+            crate::DebugLog("Incoming request is not from bixsync", Color::Red);
+            continue;
+        }
+
+        let MAGIC = MSG
+            .split("\"MAGIC\":\"")
+            .nth(1)
+            .and_then(|s| s.split('"').next())
+            .unwrap_or("");
+
+        if MAGIC != crate::MAGIC.to_string() {
+            // Debug log
+            crate::DebugLog("Incoming request has missmatched version", Color::Red);
+
+            if peers.contains(&IP) {
+                peers.retain(|X| X != &IP.to_string());
+                peers::SavePeers(&peers);
+
+                // Debug Logs
+                crate::DebugLog(
+                    "Peer had missmatched version and was in peers.json, Removed succesfully",
+                    Color::Yellow,
+                );
+                print!("");
+            }
+            continue;
+        }
+
+        if peers.contains(&IP) {
             continue;
         }
 

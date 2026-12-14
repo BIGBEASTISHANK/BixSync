@@ -10,7 +10,7 @@ pub fn init() {
     SOCKET.set_broadcast(true).unwrap();
 
     loop {
-        let MSG = format!(r#"{{"app":"bixsync","port":{}}}"#, crate::PORT);
+        let MSG = format!(r#"{{"app":"bixsync","port":{},"MAGIC":"{}"}}"#, crate::PORT, crate::MAGIC.as_str());
 
         let _ = SOCKET.send_to(MSG.as_bytes(), format!("255.255.255.255:{}", crate::PORT));
 

@@ -31,8 +31,37 @@ fn receiveFile(tcp: &mut TcpStream, file: &mut File, SIZE: u64) -> io::Result<()
 }
 
 fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
-    // Receive sizes
+    // sizes Buff variable
     let mut sizeBuff = [0u8; 8];
+
+    // Receiving MAGIC
+    let MAGIC = crate::MAGIC.as_str();
+    let mut signature = vec![0u8; MAGIC.as_bytes().len()];
+
+    if tcp.read_exact(&mut signature).is_err() {
+        {
+            crate::DebugLog(
+                "Incoming traffic is not from BixSync or empty, dropping connection",
+                Color::Red,
+            );
+
+            return Ok(());
+        }
+    };
+
+    if signature != MAGIC.as_bytes() {
+        crate::DebugLog(
+            "Incoming traffic is not from BixSync or mismatched client version, dropping connection",
+            Color::Red,
+        );
+
+        return Ok(());
+    }
+
+    crate::DebugLog(
+        &format!("Received valid BixSync MAGIC with data: {}", MAGIC),
+        Color::Green,
+    );
 
     // Debug logs
     println!();

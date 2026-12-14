@@ -29,6 +29,14 @@ pub fn init(PATH: String, ipAddr: String) -> io::Result<()> {
         &format!("Started sending file to {}", ipAddr),
         Color::Yellow,
     );
+    
+    // Sending MAGIC
+    let MAGIC = crate::MAGIC.as_str();
+    tcp.write_all(MAGIC.as_bytes())?;
+    crate::DebugLog(
+        format!("Sent MAGIC with data: {}", MAGIC).as_str(),
+        Color::Green,
+    );
 
     // Send sizes first
     tcp.write_all(&SYNC_SIZE.to_be_bytes())?;
