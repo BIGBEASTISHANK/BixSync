@@ -226,7 +226,7 @@ pub fn init() -> Result<()> {
                     println!();
                     crate::DebugLog(
                         &format!(
-                            "Event Captured at: {}. Processing...",
+                            "Delete event Captured at: {} | Dropped processing.",
                             EVENT_PATH.to_string_lossy()
                         ),
                         Color::Yellow,

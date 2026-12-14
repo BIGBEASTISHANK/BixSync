@@ -137,21 +137,21 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
         .push(PATH_NAME.to_string());
 
     // Receive manifest file
-    let mut incomingManifestFile = File::create(format!(
-        "{}/{}.bixsync",
+    let INCOMING_MANIFEST_FILE_PATH = format!(
+        "{}/{}_{}.bixsync",
         crate::CONFIG_FOLDER_LOCATION(),
-        MANIFEST_NAME
-    ))?;
+        MANIFEST_NAME,
+        PATH_NAME.replace('/', "_").replace(' ', "_")
+    );
+
+    let mut incomingManifestFile = File::create(&INCOMING_MANIFEST_FILE_PATH)?;
     crate::DebugLog("Manifest file created", Color::BrightWhite);
 
     receiveFile(&mut tcp, &mut incomingManifestFile, MANIFEST_SIZE)?;
     crate::DebugLog("Manifest file received & saved", Color::Green);
     drop(incomingManifestFile);
-    let mut incomingManifestFile = File::open(format!(
-        "{}/{}.bixsync",
-        crate::CONFIG_FOLDER_LOCATION(),
-        MANIFEST_NAME
-    ))?;
+
+    let mut incomingManifestFile = File::open(&INCOMING_MANIFEST_FILE_PATH)?;
 
     // Comparing manifest
     match compareManifest(&mut incomingManifestFile, PATH_NAME.to_string()) {
@@ -173,11 +173,7 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
             crate::DebugLog("Sync file received & saved", Color::Green);
 
             // Deleting manifest file & renaming file to original
-            fs::remove_file(format!(
-                "{}/{}.bixsync",
-                crate::CONFIG_FOLDER_LOCATION(),
-                MANIFEST_NAME
-            ))?;
+            fs::remove_file(INCOMING_MANIFEST_FILE_PATH)?;
             fs::rename(
                 format!("{}/{}.bixsync", crate::SYNC_FOLDER_LOCATION(), PATH_NAME),
                 format!("{}/{}", crate::SYNC_FOLDER_LOCATION(), PATH_NAME),
@@ -220,8 +216,10 @@ pub fn init() -> io::Result<()> {
 
     for STREAM in listener.incoming() {
         let STREAM = STREAM?;
-        let _ = handleClient(STREAM).map_err(|E| {
-            println!("Error while handeling client: {}", E);
+        std::thread::spawn(move || {
+            if let Err(E) = handleClient(STREAM) {
+                println!("[ERROR] Error while handling client: {}", E);
+            }
         });
     }
 
