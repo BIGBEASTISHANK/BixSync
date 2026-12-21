@@ -244,12 +244,6 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
         ));
     }
 
-    // Setting it to ignore file sync
-    crate::IgnoreFileSync
-        .lock()
-        .unwrap()
-        .push(SYNC_FILE_NAME.to_string());
-
     // Receive manifest file
     let mut incomingManifestFile = File::create(&INCOMING_MANIFEST_FILE_PATH)?;
     crate::DebugLog("Manifest file created", Color::BrightWhite);
@@ -285,6 +279,13 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
 
             // Deleting manifest file & renaming file to original
             fs::remove_file(INCOMING_MANIFEST_FILE_PATH)?;
+
+            // Setting it to ignore file sync
+            crate::IgnoreFileSync
+                .lock()
+                .unwrap()
+                .push(SYNC_FILE_NAME.to_string());
+            
             fs::rename(SYNC_FILE_PATH, RENAME_SYNC_FILE_PATH)?;
 
             // Debug logs
