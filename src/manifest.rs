@@ -114,7 +114,7 @@ pub fn compareManifest(incomingManifestFile: &mut File, syncFileName: String) ->
             }
         }
         None => {
-            if let Some(DATA) = INCOMING_JSON.iter().find(|x| x.file == syncFileName) {
+            if let Some(DATA) = INCOMING_JSON.iter().find(|X| X.file == syncFileName) {
                 crate::manifest::manifestUpdate(&syncFileName, Some(DATA.updateId))?;
             }
         }
