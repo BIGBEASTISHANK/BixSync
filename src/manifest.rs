@@ -43,7 +43,7 @@ pub fn manifestUpdate(PATH: &str, updateId: Option<i32>) -> io::Result<()> {
     if let Some(fileData) = manifest.iter_mut().find(|item| item.file == PATH) {
         match updateId {
             Some(ID) => fileData.updateId = ID,
-            None => fileData.updateId += 1,
+            None => fileData.updateId = fileData.updateId.saturating_add(1),
         };
 
         // Debug log

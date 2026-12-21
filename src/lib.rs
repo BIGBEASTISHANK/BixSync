@@ -86,10 +86,10 @@ pub fn DebugLog(msg: &str, color: Color) {
 
 pub fn ThreadReady() {
     let mut count = ThreadCounter.lock().unwrap();
-    *count += 1;
+    *count = count.saturating_add(1);
 
     if *count == 4 {
-        // Debug Logsc
+        // Debug Logs
         DebugLog("Thread starging finished", Color::Yellow);
     }
 }
