@@ -1,6 +1,7 @@
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
+use std::time::Duration;
 
 use colored::Color;
 
@@ -38,16 +39,18 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
     let MAGIC = crate::MAGIC.as_str();
     let mut signature = vec![0u8; MAGIC.as_bytes().len()];
 
-    if tcp.read_exact(&mut signature).is_err() {
-        {
-            crate::DebugLog(
-                "Incoming traffic is not from BixSync or empty, dropping connection",
-                Color::Red,
-            );
-
-            return Ok(());
+    if let Err(E) = tcp.read_exact(&mut signature) {
+        if E.kind() == io::ErrorKind::TimedOut || E.kind() == io::ErrorKind::WouldBlock {
+            return Err(E);
         }
-    };
+
+        crate::DebugLog(
+            "Incoming traffic is not from BixSync or empty, dropping connection",
+            Color::Red,
+        );
+
+        return Ok(());
+    }
 
     if signature != MAGIC.as_bytes() {
         crate::DebugLog(
@@ -216,9 +219,19 @@ pub fn init() -> io::Result<()> {
 
     for STREAM in listener.incoming() {
         let STREAM = STREAM?;
+
+        STREAM.set_read_timeout(Some(Duration::from_secs(5)))?;
+
         std::thread::spawn(move || {
             if let Err(E) = handleClient(STREAM) {
-                println!("[ERROR] Error while handling client: {}", E);
+                if E.kind() == io::ErrorKind::TimedOut || E.kind() == io::ErrorKind::WouldBlock {
+                    crate::DebugLog("[TIMEOUT] Client exceeded read timeout", Color::Yellow);
+                } else {
+                    crate::DebugLog(
+                        &format!("[ERROR] Error while handling client: {}", E),
+                        Color::Red,
+                    );
+                }
             }
         });
     }
