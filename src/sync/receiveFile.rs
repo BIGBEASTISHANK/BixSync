@@ -11,21 +11,48 @@ fn receiveFile(tcp: &mut TcpStream, file: &mut File, SIZE: u64) -> io::Result<()
     let mut remaining = SIZE;
     let mut buf = [0u8; 4096];
 
+    const MAX_RETRIES: u32 = 12;
+    let mut retries: u32 = 0;
+
     while remaining > 0 {
         let TO_READ = std::cmp::min(remaining, buf.len() as u64) as usize;
 
-        let ITER = tcp.read(&mut buf[..TO_READ])?;
+        match tcp.read(&mut buf[..TO_READ]) {
+            Ok(0) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::UnexpectedEof,
+                    "connection closed while receiving file",
+                ));
+            }
 
-        if ITER == 0 {
-            return Err(io::Error::new(
-                io::ErrorKind::UnexpectedEof,
-                "connection closed while receiving file",
-            ));
+            Ok(ITER) => {
+                file.write_all(&buf[..ITER])?;
+                remaining = remaining.saturating_sub(ITER as u64);
+
+                retries = 0;
+            }
+
+            Err(E) if E.kind() == io::ErrorKind::Interrupted => {
+                continue;
+            }
+
+            Err(E)
+                if E.kind() == io::ErrorKind::TimedOut || E.kind() == io::ErrorKind::WouldBlock =>
+            {
+                retries = retries.saturating_add(1);
+
+                if retries >= MAX_RETRIES {
+                    return Err(io::Error::new(
+                        io::ErrorKind::TimedOut,
+                        "Maximum read retries exceeded",
+                    ));
+                }
+
+                continue;
+            }
+
+            Err(E) => return Err(E),
         }
-
-        file.write_all(&buf[..ITER])?;
-
-        remaining -= ITER as u64;
     }
 
     Ok(())
@@ -129,7 +156,11 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
     );
 
     crate::DebugLog(
-        format!("Received manifest name size: {} bytes", MANIFEST_FILE_NAME_SIZE).as_str(),
+        format!(
+            "Received manifest name size: {} bytes",
+            MANIFEST_FILE_NAME_SIZE
+        )
+        .as_str(),
         Color::Green,
     );
 
@@ -191,7 +222,11 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
             // Debug logs
             crate::DebugLog("Current manifest outdated... syncing", Color::Green);
 
-            let syncFilePath = format!("{}/{}.bixsync", crate::SYNC_FOLDER_LOCATION(), SYNC_FILE_NAME);
+            let syncFilePath = format!(
+                "{}/{}.bixsync",
+                crate::SYNC_FOLDER_LOCATION(),
+                SYNC_FILE_NAME
+            );
 
             if let Some(parent) = std::path::Path::new(&syncFilePath).parent() {
                 fs::create_dir_all(parent)?;
@@ -206,7 +241,11 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
             // Deleting manifest file & renaming file to original
             fs::remove_file(INCOMING_MANIFEST_FILE_PATH)?;
             fs::rename(
-                format!("{}/{}.bixsync", crate::SYNC_FOLDER_LOCATION(), SYNC_FILE_NAME),
+                format!(
+                    "{}/{}.bixsync",
+                    crate::SYNC_FOLDER_LOCATION(),
+                    SYNC_FILE_NAME
+                ),
                 format!("{}/{}", crate::SYNC_FOLDER_LOCATION(), SYNC_FILE_NAME),
             )?;
 
@@ -248,7 +287,7 @@ pub fn init() -> io::Result<()> {
     for STREAM in listener.incoming() {
         let STREAM = STREAM?;
 
-        STREAM.set_read_timeout(Some(Duration::from_secs(5)))?;
+        STREAM.set_read_timeout(Some(Duration::from_secs(30)))?;
 
         std::thread::spawn(move || {
             if let Err(E) = handleClient(STREAM) {
