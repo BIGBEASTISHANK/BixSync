@@ -3,10 +3,7 @@
 // Imports
 use colored::{Color, Colorize};
 use std::{
-    env, fs,
-    net::{IpAddr, UdpSocket},
-    path::PathBuf,
-    sync::{LazyLock, Mutex},
+    env, fs, net::{IpAddr, UdpSocket}, path::{Component, Path, PathBuf}, sync::{LazyLock, Mutex},
 };
 
 use serde::{Deserialize, Serialize};
@@ -92,4 +89,16 @@ pub fn ThreadReady() {
         // Debug Logs
         DebugLog("Thread starging finished", Color::Yellow);
     }
+}
+
+pub fn PathValidator(PATH: &Path) -> bool {
+    !PATH.components().any(|X| X == Component::ParentDir)
+}
+
+pub fn ManifestNameValidator(NAME: &str) -> bool {
+    !NAME.is_empty()
+        && NAME != "."
+        && NAME != ".."
+        && !NAME.contains('/')
+        && !NAME.contains('\\')
 }

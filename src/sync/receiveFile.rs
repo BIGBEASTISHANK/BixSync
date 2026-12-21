@@ -1,6 +1,7 @@
 use std::fs::{self, File};
-use std::io::{self, Read, Write};
+use std::io::{self, Error, ErrorKind, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
+use std::path::PathBuf;
 use std::time::Duration;
 
 use colored::Color;
@@ -142,7 +143,11 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
     // Validate filename sizes (4 KiB maximum)
     const MAX_NAME_SIZE: u64 = 4096;
 
-    if SYNC_FILE_NAME_SIZE > MAX_NAME_SIZE || MANIFEST_FILE_NAME_SIZE > MAX_NAME_SIZE {
+    if SYNC_FILE_NAME_SIZE == 0
+        || MANIFEST_FILE_NAME_SIZE == 0
+        || SYNC_FILE_NAME_SIZE > MAX_NAME_SIZE
+        || MANIFEST_FILE_NAME_SIZE > MAX_NAME_SIZE
+    {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             "File name exceeds maximum allowed size of 4 KiB",
@@ -192,6 +197,53 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
     let MANIFEST_FILE_NAME = String::from_utf8(manifestFileNameBuff)
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
 
+    // Validate manifest file name
+    if !crate::ManifestNameValidator(&MANIFEST_FILE_NAME) {
+        return Err(Error::new(
+            ErrorKind::PermissionDenied,
+            "Invalid manifest filename",
+        ));
+    }
+
+    // Path validator for sync file and manifest file
+    let SYNC_FILE_PATH = PathBuf::from(crate::SYNC_FOLDER_LOCATION()).join(format!(
+        "{}.bixsync",
+        SYNC_FILE_NAME.trim_start_matches("/")
+    ));
+
+    let RENAME_SYNC_FILE_PATH = PathBuf::from(crate::SYNC_FOLDER_LOCATION())
+        .join(format!("{}", SYNC_FILE_NAME.trim_start_matches("/")));
+
+    let INCOMING_MANIFEST_FILE_PATH = PathBuf::from(crate::CONFIG_FOLDER_LOCATION()).join(format!(
+        "{}_{}.bixsync",
+        MANIFEST_FILE_NAME,
+        SYNC_FILE_NAME
+            .trim_start_matches('/')
+            .replace('/', "_")
+            .replace(' ', "_")
+    ));
+
+    if !crate::PathValidator(&SYNC_FILE_PATH) {
+        return Err(Error::new(
+            ErrorKind::PermissionDenied,
+            "Parent treversal not allowed!",
+        ));
+    }
+
+    if !crate::PathValidator(&RENAME_SYNC_FILE_PATH) {
+        return Err(Error::new(
+            ErrorKind::PermissionDenied,
+            "Parent treversal not allowed!",
+        ));
+    }
+
+    if !crate::PathValidator(&INCOMING_MANIFEST_FILE_PATH) {
+        return Err(Error::new(
+            ErrorKind::PermissionDenied,
+            "Parent treversal not allowed!",
+        ));
+    }
+
     // Setting it to ignore file sync
     crate::IgnoreFileSync
         .lock()
@@ -199,13 +251,6 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
         .push(SYNC_FILE_NAME.to_string());
 
     // Receive manifest file
-    let INCOMING_MANIFEST_FILE_PATH = format!(
-        "{}/{}_{}.bixsync",
-        crate::CONFIG_FOLDER_LOCATION(),
-        MANIFEST_FILE_NAME,
-        SYNC_FILE_NAME.replace('/', "_").replace(' ', "_")
-    );
-
     let mut incomingManifestFile = File::create(&INCOMING_MANIFEST_FILE_PATH)?;
     crate::DebugLog("Manifest file created", Color::BrightWhite);
 
@@ -222,32 +267,25 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
             // Debug logs
             crate::DebugLog("Current manifest outdated... syncing", Color::Green);
 
-            let syncFilePath = format!(
-                "{}/{}.bixsync",
-                crate::SYNC_FOLDER_LOCATION(),
-                SYNC_FILE_NAME
-            );
-
-            if let Some(parent) = std::path::Path::new(&syncFilePath).parent() {
+            if let Some(parent) = SYNC_FILE_PATH.parent() {
                 fs::create_dir_all(parent)?;
             }
 
-            let mut syncFile = File::create(syncFilePath)?;
+            let mut syncFile = File::create(&SYNC_FILE_PATH)?;
 
-            // Receiving sync file
-            receiveFile(&mut tcp, &mut syncFile, SYNC_FILE_SIZE)?;
+            // Receive sync file
+            if let Err(E) = receiveFile(&mut tcp, &mut syncFile, SYNC_FILE_SIZE) {
+                drop(syncFile);
+                let _ = fs::remove_file(&SYNC_FILE_PATH);
+                return Err(E);
+            }
+            drop(syncFile);
+
             crate::DebugLog("Sync file received & saved", Color::Green);
 
             // Deleting manifest file & renaming file to original
             fs::remove_file(INCOMING_MANIFEST_FILE_PATH)?;
-            fs::rename(
-                format!(
-                    "{}/{}.bixsync",
-                    crate::SYNC_FOLDER_LOCATION(),
-                    SYNC_FILE_NAME
-                ),
-                format!("{}/{}", crate::SYNC_FOLDER_LOCATION(), SYNC_FILE_NAME),
-            )?;
+            fs::rename(SYNC_FILE_PATH, RENAME_SYNC_FILE_PATH)?;
 
             // Debug logs
             crate::DebugLog("Cleanup completed", Color::Yellow);
@@ -260,11 +298,7 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
             tcp.shutdown(Shutdown::Both)?;
 
             // Deleting files
-            fs::remove_file(format!(
-                "{}/{}.bixsync",
-                crate::SYNC_FOLDER_LOCATION(),
-                MANIFEST_FILE_NAME
-            ))?;
+            fs::remove_file(INCOMING_MANIFEST_FILE_PATH)?;
 
             // Debug logs
             crate::DebugLog(&format!("Failed to compare manifest: {E}"), Color::Red);
