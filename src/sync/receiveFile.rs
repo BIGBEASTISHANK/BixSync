@@ -77,93 +77,121 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
         Color::Yellow,
     );
 
+    // Read files size
     tcp.read_exact(&mut sizeBuff)?;
-    let SYNC_SIZE = u64::from_be_bytes(sizeBuff);
+    let SYNC_FILE_SIZE = u64::from_be_bytes(sizeBuff);
     crate::DebugLog(
-        format!("Received file size: {} bytes", SYNC_SIZE).as_str(),
+        format!("Received file size: {} bytes", SYNC_FILE_SIZE).as_str(),
         Color::Green,
     );
 
     tcp.read_exact(&mut sizeBuff)?;
-    let MANIFEST_SIZE = u64::from_be_bytes(sizeBuff);
+    let MANIFEST_FILE_SIZE = u64::from_be_bytes(sizeBuff);
     crate::DebugLog(
-        format!("Received manifest size: {} bytes", MANIFEST_SIZE).as_str(),
+        format!("Received manifest size: {} bytes", MANIFEST_FILE_SIZE).as_str(),
         Color::Green,
     );
 
+    // Check for avaliable space
+    let AVAILABLE_DISK_SPACE_CHECK = fs2::available_space(crate::SYNC_FOLDER_LOCATION())?;
+
+    if SYNC_FILE_SIZE
+        .checked_add(MANIFEST_FILE_SIZE)
+        .map_or(true, |X| X >= AVAILABLE_DISK_SPACE_CHECK)
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::StorageFull,
+            "Not enough disk space",
+        ));
+    }
+
+    // Read further data
     tcp.read_exact(&mut sizeBuff)?;
-    let PATH_SIZE = u64::from_be_bytes(sizeBuff);
+    let SYNC_FILE_NAME_SIZE = u64::from_be_bytes(sizeBuff);
+
+    tcp.read_exact(&mut sizeBuff)?;
+    let MANIFEST_FILE_NAME_SIZE = u64::from_be_bytes(sizeBuff);
+
+    // Validate filename sizes (4 KiB maximum)
+    const MAX_NAME_SIZE: u64 = 4096;
+
+    if SYNC_FILE_NAME_SIZE > MAX_NAME_SIZE || MANIFEST_FILE_NAME_SIZE > MAX_NAME_SIZE {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "File name exceeds maximum allowed size of 4 KiB",
+        ));
+    }
+
+    // Debug Logs
     crate::DebugLog(
-        format!("Received file name size: {} bytes", PATH_SIZE).as_str(),
+        format!("Received file name size: {} bytes", SYNC_FILE_NAME_SIZE).as_str(),
         Color::Green,
     );
 
-    tcp.read_exact(&mut sizeBuff)?;
-    let MANIFEST_PATH_SIZE = u64::from_be_bytes(sizeBuff);
     crate::DebugLog(
-        format!("Received manifest name size: {} bytes", MANIFEST_PATH_SIZE).as_str(),
+        format!("Received manifest name size: {} bytes", MANIFEST_FILE_NAME_SIZE).as_str(),
         Color::Green,
     );
 
     // Receive file names
-    let mut pathNameBuff = vec![0u8; PATH_SIZE as usize];
-    let mut manifestNameBuff = vec![0u8; MANIFEST_PATH_SIZE as usize];
+    let mut syncFileNameBuff = vec![0u8; SYNC_FILE_NAME_SIZE as usize];
+    let mut manifestFileNameBuff = vec![0u8; MANIFEST_FILE_NAME_SIZE as usize];
 
-    tcp.read_exact(&mut pathNameBuff)?;
+    tcp.read_exact(&mut syncFileNameBuff)?;
     crate::DebugLog(
         format!(
             "Received file name: {}",
-            String::from_utf8_lossy(&pathNameBuff)
+            String::from_utf8_lossy(&syncFileNameBuff)
         )
         .as_str(),
         Color::Green,
     );
-    tcp.read_exact(&mut manifestNameBuff)?;
+    tcp.read_exact(&mut manifestFileNameBuff)?;
     crate::DebugLog(
         format!(
             "Received manifest name: {}",
-            String::from_utf8_lossy(&manifestNameBuff)
+            String::from_utf8_lossy(&manifestFileNameBuff)
         )
         .as_str(),
         Color::Green,
     );
 
-    let PATH_NAME = String::from_utf8(pathNameBuff)
+    let SYNC_FILE_NAME = String::from_utf8(syncFileNameBuff)
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
-    let MANIFEST_NAME = String::from_utf8(manifestNameBuff)
+    let MANIFEST_FILE_NAME = String::from_utf8(manifestFileNameBuff)
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
 
     // Setting it to ignore file sync
     crate::IgnoreFileSync
         .lock()
         .unwrap()
-        .push(PATH_NAME.to_string());
+        .push(SYNC_FILE_NAME.to_string());
 
     // Receive manifest file
     let INCOMING_MANIFEST_FILE_PATH = format!(
         "{}/{}_{}.bixsync",
         crate::CONFIG_FOLDER_LOCATION(),
-        MANIFEST_NAME,
-        PATH_NAME.replace('/', "_").replace(' ', "_")
+        MANIFEST_FILE_NAME,
+        SYNC_FILE_NAME.replace('/', "_").replace(' ', "_")
     );
 
     let mut incomingManifestFile = File::create(&INCOMING_MANIFEST_FILE_PATH)?;
     crate::DebugLog("Manifest file created", Color::BrightWhite);
 
-    receiveFile(&mut tcp, &mut incomingManifestFile, MANIFEST_SIZE)?;
+    receiveFile(&mut tcp, &mut incomingManifestFile, MANIFEST_FILE_SIZE)?;
     crate::DebugLog("Manifest file received & saved", Color::Green);
     drop(incomingManifestFile);
 
     let mut incomingManifestFile = File::open(&INCOMING_MANIFEST_FILE_PATH)?;
 
     // Comparing manifest
-    match compareManifest(&mut incomingManifestFile, PATH_NAME.to_string()) {
+    match compareManifest(&mut incomingManifestFile, SYNC_FILE_NAME.to_string()) {
         // Receive sync file
         Ok(_) => {
             // Debug logs
             crate::DebugLog("Current manifest outdated... syncing", Color::Green);
 
-            let syncFilePath = format!("{}/{}.bixsync", crate::SYNC_FOLDER_LOCATION(), PATH_NAME);
+            let syncFilePath = format!("{}/{}.bixsync", crate::SYNC_FOLDER_LOCATION(), SYNC_FILE_NAME);
 
             if let Some(parent) = std::path::Path::new(&syncFilePath).parent() {
                 fs::create_dir_all(parent)?;
@@ -172,14 +200,14 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
             let mut syncFile = File::create(syncFilePath)?;
 
             // Receiving sync file
-            receiveFile(&mut tcp, &mut syncFile, SYNC_SIZE)?;
+            receiveFile(&mut tcp, &mut syncFile, SYNC_FILE_SIZE)?;
             crate::DebugLog("Sync file received & saved", Color::Green);
 
             // Deleting manifest file & renaming file to original
             fs::remove_file(INCOMING_MANIFEST_FILE_PATH)?;
             fs::rename(
-                format!("{}/{}.bixsync", crate::SYNC_FOLDER_LOCATION(), PATH_NAME),
-                format!("{}/{}", crate::SYNC_FOLDER_LOCATION(), PATH_NAME),
+                format!("{}/{}.bixsync", crate::SYNC_FOLDER_LOCATION(), SYNC_FILE_NAME),
+                format!("{}/{}", crate::SYNC_FOLDER_LOCATION(), SYNC_FILE_NAME),
             )?;
 
             // Debug logs
@@ -196,7 +224,7 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
             fs::remove_file(format!(
                 "{}/{}.bixsync",
                 crate::SYNC_FOLDER_LOCATION(),
-                MANIFEST_NAME
+                MANIFEST_FILE_NAME
             ))?;
 
             // Debug logs
