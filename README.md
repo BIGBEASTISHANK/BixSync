@@ -25,7 +25,7 @@ A lightweight, peer-to-peer local network folder based file synchronization tool
 
 ---
 
-## How It Works
+## Architecture
 
 ![Working Pipeline](./BixSync%20Pipeline.drawio.png)
 
@@ -52,7 +52,7 @@ Syncthing is feature-rich, but requires manual peer pairing and carries heavier 
 
 ---
 
-## Getting Started
+## Installation
 
 ### Option 1: Arch-based Distros (AUR)
 
@@ -138,24 +138,6 @@ systemctl --user daemon-reload
    cargo build --release
    ```
 3. Edit or add files in your sync folder - changes will automatically sync to all other devices on the same network running BixSync.
-
----
-
-## Project Structure
-
-```text
-src/
-├── main.rs                # Entry point; spawns discovery, watcher, and sync threads
-├── lib.rs                 # Shared configuration and logging utilities
-├── manifest.rs            # Local file manifest management
-├── folderWatcher.rs       # Filesystem event monitoring
-├── peers/
-│   ├── broadcaster.rs     # Announces this device on the local network
-│   └── discoveryListener.rs # Listens for peer announcements
-└── sync/
-    ├── sendFile.rs        # Outbound file transfer
-    └── receiveFile.rs     # Inbound file transfer
-```
 
 ---
 
