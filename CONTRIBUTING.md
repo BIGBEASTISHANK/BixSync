@@ -33,14 +33,14 @@ cd BixSync
 Create a new branch for your changes:
 
 ```bash
-git checkout -b feature/your-feature-name
+git checkout -b FEAT/your-feature-name
 ```
 
 Use descriptive branch names, such as:
 
-- `feature/add-new-feature`
-- `fix/resolve-sync-issue`
-- `docs/update-readme`
+- `FEAT/add-new-feature`
+- `FIX/resolve-sync-issue`
+- `DOCS/update-readme`
 
 ### 4. Make Your Changes
 
@@ -90,7 +90,7 @@ Please follow these naming conventions to maintain consistency and readability a
 ### Functions
 
 - `PascalCase`: User-defined functions.
-- SCREAMING_SNAKE_CASE: User-defined function used as const variable
+- `SCREAMING_SNAKE_CASE`: User-defined function used as const variable
 - `camelCase`: Built-in functions (when necessary).
 
 ### Classes and Types
