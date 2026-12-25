@@ -1,32 +1,43 @@
 #![allow(nonstandard_style)]
 
 use bixsync::{folderWatcher, peers, sync};
+use clap::{Parser, ArgAction};
 use colored::Color;
-use std::{env, io, thread};
+use std::{io, thread};
 
-// Main function
+// BixSync CLI arguments
+#[derive(Parser)]
+#[command(
+    name = "bixsync",
+    version,
+    about = "A lightweight, peer-to-peer local network file synchronization tool written in Rust. BixSync automatically discovers other devices on the same LAN and keeps a shared folder in sync across all of them in real time.",
+    disable_help_flag = true,
+    disable_version_flag = true,
+    help_template = "\
+BixSync {version}
+{about}
+
+USAGE:
+    bixsync [OPTIONS]
+
+OPTIONS:
+{options}
+"
+)]
+
+struct Cli {
+    /// Display BixSync command reference
+    #[arg(short = 'h', long = "help", action = ArgAction::Help)]
+    help: bool,
+
+    /// Display installed BixSync version
+    #[arg(short = 'V', long = "version", action = ArgAction::Version)]
+    version: bool,
+}
+
 fn main() -> io::Result<()> {
     // CLI Arguments
-    let args: Vec<String> = env::args().collect();
-
-    if args.iter().any(|arg| arg == "--version" || arg == "-V") {
-        println!("bixsync {}", env!("CARGO_PKG_VERSION"));
-        return Ok(());
-    }
-
-    if args.iter().any(|arg| arg == "--help" || arg == "-h") {
-        println!(
-            "BixSync {}\n\
-         A lightweight, peer-to-peer local network file synchronization tool written in Rust. BixSync automatically discovers other devices on the same LAN and keeps a shared folder in sync across all of them in real time.\n\n\
-         USAGE:\n\
-         \tbixsync [OPTIONS]\n\n\
-         OPTIONS:\n\
-         \t-V, --version    Print version information\n\
-         \t-h, --help       Print help information",
-            env!("CARGO_PKG_VERSION")
-        );
-        return Ok(());
-    }
+    let _CLI_ARGS = Cli::parse();
 
     // Debug Logs
     bixsync::DebugLog(
@@ -38,12 +49,15 @@ fn main() -> io::Result<()> {
     bixsync::manifest::init()?;
 
     // Starting threads
-    let BROADCASTER_THREAD = thread::spawn(peers::broadcaster::init); // Knowing Peers (Broadcaster)
-    let DISCOVERY_LISTNER_THREAD = thread::spawn(peers::discoveryListener::init); // Knowing Peers (Listner)
-    let FOLDER_WATCHER_THREAD = thread::spawn(folderWatcher::init); // Monitoring changes in filesystem
-    let RECEIVE_FILE_THREAD = thread::spawn(sync::receiveFile::init); // Syncing
+    let BROADCASTER_THREAD = thread::spawn(peers::broadcaster::init);
 
-    // Log when thread is finished
+    let DISCOVERY_LISTNER_THREAD = thread::spawn(peers::discoveryListener::init);
+
+    let FOLDER_WATCHER_THREAD = thread::spawn(folderWatcher::init);
+
+    let RECEIVE_FILE_THREAD = thread::spawn(sync::receiveFile::init);
+
+    // Log when threads are finished
     match BROADCASTER_THREAD.join() {
         Ok(_) => println!("[INFO] Broadcaster thread finished."),
         Err(_) => eprintln!("[ERROR] Broadcaster thread panicked."),
