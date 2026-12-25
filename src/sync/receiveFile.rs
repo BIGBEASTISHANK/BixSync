@@ -316,7 +316,7 @@ pub fn init() -> io::Result<()> {
     let listener = TcpListener::bind(format! {"0.0.0.0:{}", crate::PORT})?;
 
     // Debug Logs
-    println!("Waiting for connection...");
+    crate::DebugLog("Waiting for connection...", Color::BrightMagenta);
     crate::ThreadReady();
 
     for STREAM in listener.incoming() {

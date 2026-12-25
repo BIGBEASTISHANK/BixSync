@@ -33,7 +33,7 @@ pub fn init() -> Result<()> {
     watcher.watch(PATH, RecursiveMode::Recursive)?;
 
     // Debug message
-    println!("FolderWatcher started");
+    crate::DebugLog("FolderWatcher started", Color::BrightMagenta);
     crate::ThreadReady();
 
     // Pending events

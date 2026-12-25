@@ -1,10 +1,12 @@
 use std::{net::UdpSocket, thread, time::Duration};
 
+use colored::Color;
+
 pub fn init() {
     let SOCKET = UdpSocket::bind("0.0.0.0:0").unwrap();
 
     // Debug Logs
-    println!("UDP broadcaster started");
+    crate::DebugLog("UDP broadcaster started", Color::BrightMagenta);
     crate::ThreadReady();
 
     SOCKET.set_broadcast(true).unwrap();

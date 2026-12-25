@@ -12,7 +12,7 @@ pub fn init() {
     let mut buf = [0u8; 1024];
 
     // Debug Logs
-    println!("UDP listener started");
+    crate::DebugLog("UDP listener started", Color::BrightMagenta);
     crate::ThreadReady();
 
     loop {
