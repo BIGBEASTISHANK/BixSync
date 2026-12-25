@@ -313,7 +313,13 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
 }
 
 pub fn init() -> io::Result<()> {
-    let listener = TcpListener::bind(format! {"0.0.0.0:{}", crate::PORT})?;
+    let listener = TcpListener::bind(format! {"0.0.0.0:{}", crate::PORT}).map_err(|E| {
+        crate::DebugLog(
+            &format!("[ERROR] [RECEIVE_FILE] {}", E.to_string()),
+            Color::Red,
+        );
+        Error::new(E.kind(), E.to_string())
+    })?;;
 
     // Debug Logs
     crate::DebugLog("Waiting for connection...", Color::BrightMagenta);

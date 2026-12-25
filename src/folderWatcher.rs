@@ -3,6 +3,7 @@ use notify::{Event, RecursiveMode, Result, Watcher};
 use std::{
     collections::HashMap,
     fs,
+    io::{self, Error},
     path::{Path, PathBuf},
     sync::mpsc,
     thread,
@@ -17,7 +18,7 @@ struct PendingEvent {
     last_event: Instant,
 }
 
-pub fn init() -> Result<()> {
+pub fn init() -> io::Result<()> {
     // Folder checker / creator
     let SFL_CLONE = crate::SYNC_FOLDER_LOCATION().clone();
     let PATH = Path::new(&SFL_CLONE);
@@ -27,10 +28,23 @@ pub fn init() -> Result<()> {
     }
 
     // Create a channel to receive the events.
-    let (tx, rx) = mpsc::channel::<Result<Event>>();
+    let (TX, RX) = mpsc::channel::<Result<Event>>();
 
-    let mut watcher = notify::recommended_watcher(tx)?;
-    watcher.watch(PATH, RecursiveMode::Recursive)?;
+    let mut watcher = notify::recommended_watcher(TX).map_err(|E| {
+        crate::DebugLog(
+            &format!("[ERROR] [FOLDER_WATCHER] {}", E.to_string()),
+            Color::Red,
+        );
+        Error::other(E.to_string())
+    })?;
+
+    watcher.watch(PATH, RecursiveMode::Recursive).map_err(|E| {
+        crate::DebugLog(
+            &format!("[ERROR] [FOLDER_WATCHER] {}", E.to_string()),
+            Color::Red,
+        );
+        Error::other(E.to_string())
+    })?;
 
     // Debug message
     crate::DebugLog("FolderWatcher started", Color::BrightMagenta);
@@ -56,7 +70,7 @@ pub fn init() -> Result<()> {
             .unwrap_or(Duration::from_secs(60));
 
         // Calculate how long to wait for the next event or pending-event timeout
-        match rx.recv_timeout(WAIT) {
+        match RX.recv_timeout(WAIT) {
             Ok(Ok(EVENT)) => {
                 if EVENT.paths.is_empty() {
                     continue;

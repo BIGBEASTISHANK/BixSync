@@ -1,13 +1,19 @@
-use std::net::UdpSocket;
+use std::{io::{self, Error}, net::UdpSocket};
 
 use colored::Color;
 
 use crate::peers;
 
-pub fn init() {
+pub fn init() -> io::Result<()> {
     let mut peers = peers::LoadPears();
 
-    let SOCKET = UdpSocket::bind(format!("0.0.0.0:{}", crate::PORT)).unwrap();
+    let SOCKET = UdpSocket::bind(format!("0.0.0.0:{}", crate::PORT)).map_err(|E| {
+        crate::DebugLog(
+            &format!("[ERROR] [DISCOVERY_LISTNER] {}", E.to_string()),
+            Color::Red,
+        );
+        Error::new(E.kind(), E.to_string())
+    })?;
 
     let mut buf = [0u8; 1024];
 
@@ -16,7 +22,13 @@ pub fn init() {
     crate::ThreadReady();
 
     loop {
-        let (SIZE, SENDER) = SOCKET.recv_from(&mut buf).unwrap();
+        let (SIZE, SENDER) = SOCKET.recv_from(&mut buf).map_err(|E| {
+            crate::DebugLog(
+                &format!("[ERROR] [DISCOVERY_LISTNER] {}", E.to_string()),
+                Color::Red,
+            );
+            Error::new(E.kind(), E.to_string())
+        })?;
 
         let IP = SENDER.ip().to_string();
 
