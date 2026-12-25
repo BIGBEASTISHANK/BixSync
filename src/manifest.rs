@@ -7,9 +7,6 @@ use std::{
 use colored::Color;
 
 pub fn init() -> io::Result<()> {
-    // Debug message
-    println!("Manifest checking started");
-
     let MFP_CLONE = crate::MANIFEST_FILE().clone();
     let PATH = Path::new(&MFP_CLONE);
 

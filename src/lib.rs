@@ -3,12 +3,16 @@
 // Imports
 use colored::{Color, Colorize};
 use std::{
-    env, fs, net::{IpAddr, UdpSocket}, path::{Component, Path, PathBuf}, sync::{LazyLock, Mutex},
+    env, fs,
+    net::{IpAddr, UdpSocket},
+    path::{Component, Path, PathBuf},
+    sync::{LazyLock, Mutex},
 };
 
 use serde::{Deserialize, Serialize};
 
 pub mod folderWatcher;
+pub mod initializationChecks;
 pub mod manifest;
 pub mod peers;
 pub mod sync;
@@ -40,6 +44,19 @@ static ThreadCounter: Mutex<i8> = Mutex::new(0);
 pub struct ManifestStructure {
     file: String,
     updateId: i32,
+}
+
+// Global config structure
+#[derive(Serialize, Deserialize, Debug)]
+pub struct GlobalConfig {
+    pub current_room: String,
+    pub room_data: Vec<RoomData>,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+pub struct RoomData {
+    pub id: String,
+    pub pass: String,
 }
 
 // Functions
@@ -96,9 +113,5 @@ pub fn PathValidator(PATH: &Path) -> bool {
 }
 
 pub fn ManifestNameValidator(NAME: &str) -> bool {
-    !NAME.is_empty()
-        && NAME != "."
-        && NAME != ".."
-        && !NAME.contains('/')
-        && !NAME.contains('\\')
+    !NAME.is_empty() && NAME != "." && NAME != ".." && !NAME.contains('/') && !NAME.contains('\\')
 }

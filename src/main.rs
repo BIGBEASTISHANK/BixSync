@@ -1,6 +1,6 @@
 #![allow(nonstandard_style)]
 
-use bixsync::{folderWatcher, peers, sync};
+use bixsync::{folderWatcher, peers, sync, initializationChecks};
 use clap::{Parser, ArgAction};
 use colored::Color;
 use std::{io, thread};
@@ -28,25 +28,38 @@ OPTIONS:
 struct Cli {
     /// Display BixSync command reference
     #[arg(short = 'h', long = "help", action = ArgAction::Help)]
-    help: bool,
+    help: Option<bool>,
 
     /// Display installed BixSync version
     #[arg(short = 'V', long = "version", action = ArgAction::Version)]
-    version: bool,
+    version: Option<bool>,
 }
 
 fn main() -> io::Result<()> {
     // CLI Arguments
     let _CLI_ARGS = Cli::parse();
 
-    // Debug Logs
+    // Initialization check
     bixsync::DebugLog(
-        "Starting all required threads & initial check",
+        "Initialization Checks started...",
         Color::Yellow,
     );
 
-    // Manifest checking
-    bixsync::manifest::init()?;
+    match initializationChecks::init() {
+        Ok(_) => {bixsync::DebugLog("Initialization check successfull", Color::Green)},
+        Err(E) => {
+            bixsync::DebugLog(&format!("[ERROR] {}", E.to_string()), Color::Red);
+            return Ok(());
+        }
+    }
+
+    println!(); // New Line
+
+    // Debug Logs
+    bixsync::DebugLog(
+        "Starting all required threads",
+        Color::Yellow,
+    );
 
     // Starting threads
     let BROADCASTER_THREAD = thread::spawn(peers::broadcaster::init);
@@ -56,8 +69,7 @@ fn main() -> io::Result<()> {
     let FOLDER_WATCHER_THREAD = thread::spawn(folderWatcher::init);
 
     let RECEIVE_FILE_THREAD = thread::spawn(sync::receiveFile::init);
-
-    // Log when threads are finished
+    
     match BROADCASTER_THREAD.join() {
         Ok(_) => println!("[INFO] Broadcaster thread finished."),
         Err(_) => eprintln!("[ERROR] Broadcaster thread panicked."),
