@@ -116,8 +116,8 @@ Use the following keywords at the beginning of commit messages:
 | Keyword      | Description                                             |
 | ------------ | ------------------------------------------------------- |
 | `[FEAT]`     | New feature                                             |
-| `[FIX]`      | Minor bug fix                                           |
-| `[PATCH]`    | Major bug fix                                           |
+| `[FIX]`      | Minor fix (spelling mistakes, etc)                      |
+| `[PATCH]`    | Major fix (bugs, etc)                                   |
 | `[UPDATE]`   | Update existing functionality                           |
 | `[REFACTOR]` | Code improvement without behavior changes               |
 | `[DOCS]`     | Documentation updates                                   |
