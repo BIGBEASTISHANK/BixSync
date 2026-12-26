@@ -1,64 +1,48 @@
+use crate::manifest::compareManifest;
+use colored::Color;
 use std::fs::{self, File};
 use std::io::{self, Error, ErrorKind, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::time::Duration;
 
-use colored::Color;
+// Init function
+pub fn init() -> io::Result<()> {
+    let listener = TcpListener::bind(format! {"0.0.0.0:{}", crate::PORT}).map_err(|E| {
+        crate::DebugLog(
+            &format!("[ERROR] [RECEIVE_FILE] {}", E.to_string()),
+            Color::Red,
+        );
+        Error::new(E.kind(), E.to_string())
+    })?;
 
-use crate::manifest::compareManifest;
+    // Debug Logs
+    crate::DebugLog("Waiting for connection...", Color::BrightMagenta);
+    crate::ThreadReady();
 
-fn receiveFile(tcp: &mut TcpStream, file: &mut File, SIZE: u64) -> io::Result<()> {
-    let mut remaining = SIZE;
-    let mut buf = [0u8; 4096];
+    for STREAM in listener.incoming() {
+        let STREAM = STREAM?;
 
-    const MAX_RETRIES: u32 = 12;
-    let mut retries: u32 = 0;
+        STREAM.set_read_timeout(Some(Duration::from_secs(30)))?;
 
-    while remaining > 0 {
-        let TO_READ = std::cmp::min(remaining, buf.len() as u64) as usize;
-
-        match tcp.read(&mut buf[..TO_READ]) {
-            Ok(0) => {
-                return Err(io::Error::new(
-                    io::ErrorKind::UnexpectedEof,
-                    "connection closed while receiving file",
-                ));
-            }
-
-            Ok(ITER) => {
-                file.write_all(&buf[..ITER])?;
-                remaining = remaining.saturating_sub(ITER as u64);
-
-                retries = 0;
-            }
-
-            Err(E) if E.kind() == io::ErrorKind::Interrupted => {
-                continue;
-            }
-
-            Err(E)
-                if E.kind() == io::ErrorKind::TimedOut || E.kind() == io::ErrorKind::WouldBlock =>
-            {
-                retries = retries.saturating_add(1);
-
-                if retries >= MAX_RETRIES {
-                    return Err(io::Error::new(
-                        io::ErrorKind::TimedOut,
-                        "Maximum read retries exceeded",
-                    ));
+        std::thread::spawn(move || {
+            if let Err(E) = handleClient(STREAM) {
+                if E.kind() == io::ErrorKind::TimedOut || E.kind() == io::ErrorKind::WouldBlock {
+                    crate::DebugLog("[TIMEOUT] Client exceeded read timeout", Color::Yellow);
+                } else {
+                    crate::DebugLog(
+                        &format!("[ERROR] Error while handling client: {}", E),
+                        Color::Red,
+                    );
                 }
-
-                continue;
             }
-
-            Err(E) => return Err(E),
-        }
+        });
     }
 
     Ok(())
 }
 
+// Handle client function
 fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
     // sizes Buff variable
     let mut sizeBuff = [0u8; 8];
@@ -325,36 +309,53 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
     Ok(())
 }
 
-pub fn init() -> io::Result<()> {
-    let listener = TcpListener::bind(format! {"0.0.0.0:{}", crate::PORT}).map_err(|E| {
-        crate::DebugLog(
-            &format!("[ERROR] [RECEIVE_FILE] {}", E.to_string()),
-            Color::Red,
-        );
-        Error::new(E.kind(), E.to_string())
-    })?;
+// Receive file function
+fn receiveFile(tcp: &mut TcpStream, file: &mut File, SIZE: u64) -> io::Result<()> {
+    let mut remaining = SIZE;
+    let mut buf = [0u8; 4096];
 
-    // Debug Logs
-    crate::DebugLog("Waiting for connection...", Color::BrightMagenta);
-    crate::ThreadReady();
+    const MAX_RETRIES: u32 = 12;
+    let mut retries: u32 = 0;
 
-    for STREAM in listener.incoming() {
-        let STREAM = STREAM?;
+    while remaining > 0 {
+        let TO_READ = std::cmp::min(remaining, buf.len() as u64) as usize;
 
-        STREAM.set_read_timeout(Some(Duration::from_secs(30)))?;
-
-        std::thread::spawn(move || {
-            if let Err(E) = handleClient(STREAM) {
-                if E.kind() == io::ErrorKind::TimedOut || E.kind() == io::ErrorKind::WouldBlock {
-                    crate::DebugLog("[TIMEOUT] Client exceeded read timeout", Color::Yellow);
-                } else {
-                    crate::DebugLog(
-                        &format!("[ERROR] Error while handling client: {}", E),
-                        Color::Red,
-                    );
-                }
+        match tcp.read(&mut buf[..TO_READ]) {
+            Ok(0) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::UnexpectedEof,
+                    "connection closed while receiving file",
+                ));
             }
-        });
+
+            Ok(ITER) => {
+                file.write_all(&buf[..ITER])?;
+                remaining = remaining.saturating_sub(ITER as u64);
+
+                retries = 0;
+            }
+
+            Err(E) if E.kind() == io::ErrorKind::Interrupted => {
+                continue;
+            }
+
+            Err(E)
+                if E.kind() == io::ErrorKind::TimedOut || E.kind() == io::ErrorKind::WouldBlock =>
+            {
+                retries = retries.saturating_add(1);
+
+                if retries >= MAX_RETRIES {
+                    return Err(io::Error::new(
+                        io::ErrorKind::TimedOut,
+                        "Maximum read retries exceeded",
+                    ));
+                }
+
+                continue;
+            }
+
+            Err(E) => return Err(E),
+        }
     }
 
     Ok(())
