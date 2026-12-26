@@ -24,26 +24,30 @@ pub fn init() -> io::Result<()> {
     crate::DebugLog("UDP listener started", Color::BrightMagenta);
     crate::ThreadReady();
 
-    loop {
-        let (SIZE, SENDER) = SOCKET.recv_from(&mut buf).map_err(|E| {
+    let SELF_IP = crate::SelfIpAddr
+        .as_ref()
+        .map_err(|E| {
             crate::DebugLog(
                 &format!("[ERROR] [DISCOVERY_LISTNER] {}", E.to_string()),
                 Color::Red,
             );
             Error::new(E.kind(), E.to_string())
-        })?;
+        })?
+        .to_string();
+
+    loop {
+        let (SIZE, SENDER) = match SOCKET.recv_from(&mut buf) {
+            Ok(X) => X,
+            Err(E) => {
+                crate::DebugLog(&format!("[ERROR] [DISCOVERY_LISTNER] {}", E), Color::Red);
+                continue;
+            }
+        };
 
         let IP = SENDER.ip().to_string();
 
         // Ignoring self
-        if IP == crate::SelfIpAddr.as_ref().map_err(|E| {
-                crate::DebugLog(
-                    &format!("[ERROR] [DISCOVERY_LISTNER] {}", E.to_string()),
-                    Color::Red,
-                );
-                Error::new(E.kind(), E.to_string())
-            })?.to_string()
-        {
+        if IP == SELF_IP {
             continue;
         }
 

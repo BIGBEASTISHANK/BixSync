@@ -105,7 +105,8 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
                     &format!("[ERROR] [RECEIVE_FILE] {}", E.to_string()),
                     Color::Red,
                 );
-                Error::new(E.kind(), E.to_string())
+
+                E
             })?
         ),
         Color::Yellow,

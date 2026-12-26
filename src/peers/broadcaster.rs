@@ -1,4 +1,4 @@
-use std::{io::{self, Error}, net::UdpSocket, thread, time::Duration};
+use std::{io, net::UdpSocket, thread, time::Duration};
 
 use colored::Color;
 
@@ -8,7 +8,8 @@ pub fn init() -> io::Result<()> {
             &format!("[ERROR] [BROADCASTER] {}", E.to_string()),
             Color::Red,
         );
-        Error::new(E.kind(), E.to_string())
+
+        E
     })?;
 
     // Debug Logs
@@ -20,11 +21,16 @@ pub fn init() -> io::Result<()> {
             &format!("[ERROR] [BROADCASTER] {}", E.to_string()),
             Color::Red,
         );
-        Error::new(E.kind(), E.to_string())
+
+        E
     })?;
 
     loop {
-        let MSG = format!(r#"{{"app":"bixsync","port":{},"MAGIC":"{}"}}"#, crate::PORT, crate::MAGIC.as_str());
+        let MSG = format!(
+            r#"{{"app":"bixsync","port":{},"MAGIC":"{}"}}"#,
+            crate::PORT,
+            crate::MAGIC.as_str()
+        );
 
         let _ = SOCKET.send_to(MSG.as_bytes(), format!("255.255.255.255:{}", crate::PORT));
 

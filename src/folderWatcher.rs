@@ -168,6 +168,22 @@ pub fn init() -> io::Result<()> {
                 if EVENT_PATH.exists() {
                     // Edit / create
                     if EVENT.write || EVENT.create {
+                        let Some(PATH_STR) = EVENT_PATH.to_str() else {
+                            crate::DebugLog(
+                                &format!(
+                                    "[ERROR] [FOLDER_WATCHER] Non-UTF-8 path: {:?}",
+                                    EVENT_PATH
+                                ),
+                                Color::Red,
+                            );
+                            continue;
+                        };
+
+                        let REL_PATH = PATH_STR
+                            .replace(&crate::SYNC_FOLDER_LOCATION(), "")
+                            .trim_start_matches('/')
+                            .to_string();
+
                         // Check if file should be ignored
                         let SHOULD_IGNORE = {
                             let mut IGNORE = crate::IgnoreFileSync.lock().map_err(|E| {
@@ -178,24 +194,7 @@ pub fn init() -> io::Result<()> {
                                 Error::other(E.to_string())
                             })?;
 
-                            let EVENT_PATH = EVENT_PATH
-                                .to_str()
-                                .ok_or_else(|| {
-                                    crate::DebugLog(
-                                        &format!("[ERROR] [FOLDER_WATCHER] {:?}", EVENT_PATH),
-                                        Color::Red,
-                                    );
-                                    Error::new(
-                                        std::io::ErrorKind::InvalidData,
-                                        format!("[ERROR] [FOLDER_WATCHER] {:?}", EVENT_PATH),
-                                    )
-                                })?
-                                .replace(&crate::SYNC_FOLDER_LOCATION(), "")
-                                .trim_start_matches('/')
-                                .to_string();
-
-                            if let Some(INDEX) = IGNORE.iter().position(|path| path == &EVENT_PATH)
-                            {
+                            if let Some(INDEX) = IGNORE.iter().position(|path| path == &REL_PATH) {
                                 IGNORE.remove(INDEX);
                                 true
                             } else {
@@ -210,30 +209,17 @@ pub fn init() -> io::Result<()> {
                         // Debug Logs
                         println!();
                         crate::DebugLog(
-                            &format!(
-                                "Event Captured at: {}. Processing...",
-                                EVENT_PATH.to_string_lossy()
-                            ),
+                            &format!("Event Captured at: {}. Processing...", PATH_STR),
                             Color::Yellow,
                         );
 
-                        crate::manifest::manifestUpdate(
-                            &EVENT_PATH
-                                .to_str()
-                                .ok_or_else(|| {
-                                    crate::DebugLog(
-                                        &format!("[ERROR] [FOLDER_WATCHER] {:?}", EVENT_PATH),
-                                        Color::Red,
-                                    );
-                                    Error::new(
-                                        std::io::ErrorKind::InvalidData,
-                                        format!("[ERROR] [FOLDER_WATCHER] {:?}", EVENT_PATH),
-                                    )
-                                })?
-                                .replace(&crate::SYNC_FOLDER_LOCATION(), "")[1..]
-                                .to_string(),
-                            None,
-                        )?;
+                        if let Err(E) = crate::manifest::manifestUpdate(&REL_PATH, None) {
+                            crate::DebugLog(
+                                &format!("[ERROR] [FOLDER_WATCHER] Manifest update failed: {}", E),
+                                Color::Red,
+                            );
+                            continue;
+                        }
 
                         // Open peers list
                         let PEERS = crate::peers::LoadPears();

@@ -38,7 +38,8 @@ pub static SelfIpAddr: LazyLock<io::Result<IpAddr>> = LazyLock::new(|| {
             &format!("[ERROR] [CRATE_SelfIpAddr] {}", E.to_string()),
             Color::Red,
         );
-        Error::new(E.kind(), E.to_string())
+
+        E
     })?;
     Ok(socket
         .local_addr()
@@ -47,7 +48,8 @@ pub static SelfIpAddr: LazyLock<io::Result<IpAddr>> = LazyLock::new(|| {
                 &format!("[ERROR] [CRATE_SelfIpAddr] {}", E.to_string()),
                 Color::Red,
             );
-            Error::new(E.kind(), E.to_string())
+
+            E
         })?
         .ip())
 });
@@ -84,21 +86,48 @@ pub struct RoomData {
 
 // Functions
 pub fn SYNC_FOLDER_LOCATION() -> String {
-    let HOME_DIR = env::var("HOME").expect("Home directory not found");
+    let HOME_DIR = env::var("HOME").unwrap_or_else(|E| {
+        DebugLog(
+            &format!("[ERROR] [SYNC_FOLDER_LOCATION] HOME not set: {}", E),
+            Color::Red,
+        );
+        std::process::exit(1);
+    });
 
     let SYNC_FOLDER = PathBuf::from(HOME_DIR).join("BixSync");
 
-    fs::create_dir_all(&SYNC_FOLDER).expect("Failed to create BixSync directory");
+    if let Err(E) = fs::create_dir_all(&SYNC_FOLDER) {
+        DebugLog(
+            &format!("[ERROR] [SYNC_FOLDER_LOCATION] Failed to create dir: {}", E),
+            Color::Red,
+        );
+        std::process::exit(1);
+    }
 
     SYNC_FOLDER.to_string_lossy().into_owned()
 }
 
 pub fn CONFIG_FOLDER_LOCATION() -> String {
-    let HOME_DIR = env::var("HOME").expect("Home directory not found");
+    let HOME_DIR = env::var("HOME").unwrap_or_else(|E| {
+        DebugLog(
+            &format!("[ERROR] [CONFIG_FOLDER_LOCATION] HOME not set: {}", E),
+            Color::Red,
+        );
+        std::process::exit(1);
+    });
 
     let CONFIG_DIR = PathBuf::from(HOME_DIR).join(".config").join("bixsync");
 
-    fs::create_dir_all(&CONFIG_DIR).expect("Failed to create BixSync config directory");
+    if let Err(E) = fs::create_dir_all(&CONFIG_DIR) {
+        DebugLog(
+            &format!(
+                "[ERROR] [CONFIG_FOLDER_LOCATION] Failed to create dir: {}",
+                E
+            ),
+            Color::Red,
+        );
+        std::process::exit(1);
+    }
 
     CONFIG_DIR.to_string_lossy().into_owned()
 }
@@ -122,12 +151,16 @@ pub fn DebugLog(msg: &str, color: Color) {
 }
 
 pub fn ThreadReady() {
-    let mut count = ThreadCounter.lock().unwrap();
-    *count = count.saturating_add(1);
-
-    if *count == 4 {
-        // Debug Logs
-        DebugLog("Thread starging finished", Color::Yellow);
+    match ThreadCounter.lock() {
+        Ok(mut count) => {
+            *count = count.saturating_add(1);
+            if *count == 4 {
+                DebugLog("Thread starging finished", Color::Yellow);
+            }
+        }
+        Err(E) => {
+            DebugLog(&format!("[ERROR] [THREAD_READY] {}", E), Color::Red);
+        }
     }
 }
 
