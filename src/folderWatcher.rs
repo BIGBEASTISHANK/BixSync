@@ -170,11 +170,26 @@ pub fn init() -> io::Result<()> {
                     if EVENT.write || EVENT.create {
                         // Check if file should be ignored
                         let SHOULD_IGNORE = {
-                            let mut IGNORE = crate::IgnoreFileSync.lock().unwrap();
+                            let mut IGNORE = crate::IgnoreFileSync.lock().map_err(|E| {
+                                crate::DebugLog(
+                                    &format!("[ERROR] [FOLDER_WATCHER] {}", E.to_string()),
+                                    Color::Red,
+                                );
+                                Error::other(E.to_string())
+                            })?;
 
                             let EVENT_PATH = EVENT_PATH
                                 .to_str()
-                                .unwrap()
+                                .ok_or_else(|| {
+                                    crate::DebugLog(
+                                        &format!("[ERROR] [FOLDER_WATCHER] {:?}", EVENT_PATH),
+                                        Color::Red,
+                                    );
+                                    Error::new(
+                                        std::io::ErrorKind::InvalidData,
+                                        format!("[ERROR] [FOLDER_WATCHER] {:?}", EVENT_PATH),
+                                    )
+                                })?
                                 .replace(&crate::SYNC_FOLDER_LOCATION(), "")
                                 .trim_start_matches('/')
                                 .to_string();
@@ -205,7 +220,16 @@ pub fn init() -> io::Result<()> {
                         crate::manifest::manifestUpdate(
                             &EVENT_PATH
                                 .to_str()
-                                .unwrap()
+                                .ok_or_else(|| {
+                                    crate::DebugLog(
+                                        &format!("[ERROR] [FOLDER_WATCHER] {:?}", EVENT_PATH),
+                                        Color::Red,
+                                    );
+                                    Error::new(
+                                        std::io::ErrorKind::InvalidData,
+                                        format!("[ERROR] [FOLDER_WATCHER] {:?}", EVENT_PATH),
+                                    )
+                                })?
                                 .replace(&crate::SYNC_FOLDER_LOCATION(), "")[1..]
                                 .to_string(),
                             None,
@@ -215,7 +239,19 @@ pub fn init() -> io::Result<()> {
                         let PEERS = crate::peers::LoadPears();
 
                         for iter in PEERS {
-                            let PATH = EVENT_PATH.to_str().unwrap().to_string();
+                            let PATH = EVENT_PATH
+                                .to_str()
+                                .ok_or_else(|| {
+                                    crate::DebugLog(
+                                        &format!("[ERROR] [FOLDER_WATCHER] {:?}", EVENT_PATH),
+                                        Color::Red,
+                                    );
+                                    Error::new(
+                                        std::io::ErrorKind::InvalidData,
+                                        format!("[ERROR] [FOLDER_WATCHER] {:?}", EVENT_PATH),
+                                    )
+                                })?
+                                .to_string();
                             let PEER = iter.to_string();
 
                             thread::spawn(move || {

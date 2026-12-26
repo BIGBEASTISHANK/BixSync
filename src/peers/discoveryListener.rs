@@ -1,4 +1,7 @@
-use std::{io::{self, Error}, net::UdpSocket};
+use std::{
+    io::{self, Error},
+    net::UdpSocket,
+};
 
 use colored::Color;
 
@@ -33,7 +36,14 @@ pub fn init() -> io::Result<()> {
         let IP = SENDER.ip().to_string();
 
         // Ignoring self
-        if IP == crate::SelfIpAddr.to_string() {
+        if IP == crate::SelfIpAddr.as_ref().map_err(|E| {
+                crate::DebugLog(
+                    &format!("[ERROR] [DISCOVERY_LISTNER] {}", E.to_string()),
+                    Color::Red,
+                );
+                Error::new(E.kind(), E.to_string())
+            })?.to_string()
+        {
             continue;
         }
 

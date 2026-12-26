@@ -100,7 +100,13 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
     crate::DebugLog(
         &format!(
             "Started receiving file from client: {}",
-            tcp.peer_addr().unwrap()
+            tcp.peer_addr().map_err(|E| {
+                crate::DebugLog(
+                    &format!("[ERROR] [RECEIVE_FILE] {}", E.to_string()),
+                    Color::Red,
+                );
+                Error::new(E.kind(), E.to_string())
+            })?
         ),
         Color::Yellow,
     );
@@ -283,9 +289,15 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
             // Setting it to ignore file sync
             crate::IgnoreFileSync
                 .lock()
-                .unwrap()
+                .map_err(|E| {
+                    crate::DebugLog(
+                        &format!("[ERROR] [RECEIVE_FILE] {}", E.to_string()),
+                        Color::Red,
+                    );
+                    Error::other(E.to_string())
+                })?
                 .push(SYNC_FILE_NAME.to_string());
-            
+
             fs::rename(SYNC_FILE_PATH, RENAME_SYNC_FILE_PATH)?;
 
             // Debug logs
@@ -319,7 +331,7 @@ pub fn init() -> io::Result<()> {
             Color::Red,
         );
         Error::new(E.kind(), E.to_string())
-    })?;;
+    })?;
 
     // Debug Logs
     crate::DebugLog("Waiting for connection...", Color::BrightMagenta);

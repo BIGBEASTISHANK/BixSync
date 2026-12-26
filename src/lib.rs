@@ -4,6 +4,7 @@
 use colored::{Color, Colorize};
 use std::{
     env, fs,
+    io::{self, Error},
     net::{IpAddr, UdpSocket},
     path::{Component, Path, PathBuf},
     sync::{LazyLock, Mutex},
@@ -23,10 +24,32 @@ pub const MANIFEST_FILE_NAME: &str = "manifest.json";
 
 pub static IgnoreFileSync: Mutex<Vec<String>> = Mutex::new(vec![]);
 
-pub static SelfIpAddr: LazyLock<IpAddr> = LazyLock::new(|| {
-    let socket = UdpSocket::bind("0.0.0.0:0").unwrap();
-    socket.connect("8.8.8.8:80").unwrap();
-    socket.local_addr().unwrap().ip()
+pub static SelfIpAddr: LazyLock<io::Result<IpAddr>> = LazyLock::new(|| {
+    let socket = UdpSocket::bind("0.0.0.0:0").map_err(|E| {
+        crate::DebugLog(
+            &format!("[ERROR] [CRATE_SelfIpAddr] {}", E.to_string()),
+            Color::Red,
+        );
+        Error::new(E.kind(), E.to_string())
+    })?;
+
+    socket.connect("8.8.8.8:80").map_err(|E| {
+        crate::DebugLog(
+            &format!("[ERROR] [CRATE_SelfIpAddr] {}", E.to_string()),
+            Color::Red,
+        );
+        Error::new(E.kind(), E.to_string())
+    })?;
+    Ok(socket
+        .local_addr()
+        .map_err(|E| {
+            crate::DebugLog(
+                &format!("[ERROR] [CRATE_SelfIpAddr] {}", E.to_string()),
+                Color::Red,
+            );
+            Error::new(E.kind(), E.to_string())
+        })?
+        .ip())
 });
 
 pub static MAGIC: LazyLock<String> = LazyLock::new(|| {
