@@ -24,6 +24,8 @@ pub const MANIFEST_FILE_NAME: &str = "manifest.json";
 
 pub static IgnoreFileSync: Mutex<Vec<String>> = Mutex::new(vec![]);
 
+pub static CurrentRoom: Mutex<String> = Mutex::new(String::new());
+
 pub static SelfIpAddr: LazyLock<io::Result<IpAddr>> = LazyLock::new(|| {
     let socket = UdpSocket::bind("0.0.0.0:0").map_err(|E| {
         crate::DebugLog(
@@ -60,6 +62,7 @@ pub static MAGIC: LazyLock<String> = LazyLock::new(|| {
 });
 
 pub static MANIFEST_LOCK: Mutex<()> = Mutex::new(());
+pub static GLOBAL_CONFIG_LOCK: Mutex<()> = Mutex::new(());
 
 // Debug Variables
 static ThreadCounter: Mutex<i8> = Mutex::new(0);
@@ -73,13 +76,13 @@ pub struct ManifestStructure {
 
 // Global config structure
 #[derive(Serialize, Deserialize, Debug)]
-pub struct GlobalConfig {
+pub struct GlobalConfigStructure {
     pub current_room: String,
-    pub room_data: Vec<RoomData>,
+    pub room_data: Vec<RoomDataStructure>,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
-pub struct RoomData {
+pub struct RoomDataStructure {
     pub id: String,
     pub pass: String,
 }
@@ -130,6 +133,13 @@ pub fn CONFIG_FOLDER_LOCATION() -> String {
     }
 
     CONFIG_DIR.to_string_lossy().into_owned()
+}
+
+pub fn GLOBAL_CONFIG_FILE() -> String {
+    PathBuf::from(CONFIG_FOLDER_LOCATION())
+        .join("config.json")
+        .to_string_lossy()
+        .into_owned()
 }
 
 pub fn PEERS_FILE() -> String {

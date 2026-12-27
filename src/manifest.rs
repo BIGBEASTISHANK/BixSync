@@ -13,8 +13,8 @@ pub fn init() -> io::Result<()> {
     if !PATH.exists() {
         match fs::write(PATH, "[]") {
             Ok(_) => {}
-            Err(e) => {
-                return Err(Error::new(e.kind(), "Failed to create manifest directory"));
+            Err(E) => {
+                return Err(Error::new(E.kind(), "Failed to create manifest directory"));
             }
         }
     }
@@ -65,8 +65,10 @@ pub fn manifestUpdate(PATH: &str, updateId: Option<i32>) -> io::Result<()> {
         crate::DebugLog(&format!("Added manifest for {}", PATH), Color::Magenta);
     }
 
-    let JSON = serde_json::to_string_pretty(&manifest)
-        .map_err(|e| io::Error::new(io::ErrorKind::Other, e))?;
+    let JSON = serde_json::to_string_pretty(&manifest).map_err(|E| {
+        crate::DebugLog(&format!("[ERROR] [MANIFEST] {}", E.to_string()), Color::Red);
+        E
+    })?;
 
     fs::write(crate::MANIFEST_FILE(), JSON)?;
     Ok(())

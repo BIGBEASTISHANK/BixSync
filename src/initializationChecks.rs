@@ -1,10 +1,75 @@
-use std::io;
 use colored::Color;
+use std::{fs, io, path::Path};
 
+// Init function
 pub fn init() -> io::Result<()> {
     // Manifest check
     crate::manifest::init()?;
-    crate::DebugLog("Manifest Check Complete", Color::BrightMagenta);
-    
+    crate::DebugLog("Manifest check complete", Color::BrightMagenta);
+
+    // Global Config checker
+    globalConfigChecker()?;
+    crate::DebugLog("Global config check complete", Color::BrightMagenta);
+
+    // Get current room
+    getCurrentRoom()?;
+    crate::DebugLog(
+        &format!(
+            "Got current room: \"{}\"",
+            crate::CurrentRoom
+                .lock()
+                .map_err(|E| io::Error::other(E.to_string()))?
+        ),
+        Color::BrightMagenta,
+    );
+
+    Ok(())
+}
+
+// Global config checker
+fn globalConfigChecker() -> io::Result<()> {
+    // Locking global config lock
+    let _LOCK = crate::GLOBAL_CONFIG_LOCK
+        .lock()
+        .map_err(|E| io::Error::other(E.to_string()))?;
+
+    let GCF_CLONE = crate::GLOBAL_CONFIG_FILE().clone();
+    let PATH = Path::new(&GCF_CLONE);
+
+    if !PATH.exists() {
+        let CONFIG = crate::GlobalConfigStructure {
+            current_room: String::from("public"),
+            room_data: Vec::new(),
+        };
+
+        let JSON = serde_json::to_string_pretty(&CONFIG)?;
+
+        let _ = fs::write(PATH, JSON);
+    }
+
+    Ok(())
+}
+
+// Get current room
+fn getCurrentRoom() -> io::Result<()> {
+    let _LOCK = crate::GLOBAL_CONFIG_LOCK.lock().map_err(|E| {
+        crate::DebugLog(
+            &format!("[ERROR] [INITIALIZATION_CHECK] {}", E.to_string()),
+            Color::Red,
+        );
+
+        io::Error::other(E.to_string())
+    })?;
+
+    let GLOBAL_CONFIG_FILE = fs::File::open(crate::GLOBAL_CONFIG_FILE())?;
+
+    let JSON: crate::GlobalConfigStructure = serde_json::from_reader(&GLOBAL_CONFIG_FILE)?;
+
+    let mut CR = crate::CurrentRoom
+        .lock()
+        .map_err(|E| io::Error::other(E.to_string()))?;
+
+    *CR = JSON.current_room;
+
     Ok(())
 }
