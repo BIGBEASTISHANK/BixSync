@@ -1,6 +1,6 @@
 use std::{
     fs::{self, File},
-    io::{self, Error, Read},
+    io::{self, Read},
     path::Path,
 };
 
@@ -14,7 +14,7 @@ pub fn init() -> io::Result<()> {
         match fs::write(PATH, "[]") {
             Ok(_) => {}
             Err(E) => {
-                return Err(Error::new(E.kind(), "Failed to create manifest directory"));
+                return Err(io::Error::new(E.kind(), "Failed to create manifest directory"));
             }
         }
     }

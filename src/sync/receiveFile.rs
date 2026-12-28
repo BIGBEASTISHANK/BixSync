@@ -1,7 +1,7 @@
 use crate::manifest::compareManifest;
 use colored::Color;
 use std::fs::{self, File};
-use std::io::{self, Error, ErrorKind, Read, Write};
+use std::io::{self, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::time::Duration;
@@ -13,7 +13,7 @@ pub fn init() -> io::Result<()> {
             &format!("[ERROR] [RECEIVE_FILE] {}", E.to_string()),
             Color::Red,
         );
-        Error::new(E.kind(), E.to_string())
+        io::Error::new(E.kind(), E.to_string())
     })?;
 
     // Debug Logs
@@ -190,8 +190,8 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
 
     // Validate manifest file name
     if !crate::ManifestNameValidator(&MANIFEST_FILE_NAME) {
-        return Err(Error::new(
-            ErrorKind::PermissionDenied,
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
             "Invalid manifest filename",
         ));
     }
@@ -215,22 +215,22 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
     ));
 
     if !crate::PathValidator(&SYNC_FILE_PATH) {
-        return Err(Error::new(
-            ErrorKind::PermissionDenied,
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
             "Parent treversal not allowed!",
         ));
     }
 
     if !crate::PathValidator(&RENAME_SYNC_FILE_PATH) {
-        return Err(Error::new(
-            ErrorKind::PermissionDenied,
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
             "Parent treversal not allowed!",
         ));
     }
 
     if !crate::PathValidator(&INCOMING_MANIFEST_FILE_PATH) {
-        return Err(Error::new(
-            ErrorKind::PermissionDenied,
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
             "Parent treversal not allowed!",
         ));
     }
@@ -279,7 +279,7 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
                         &format!("[ERROR] [RECEIVE_FILE] {}", E.to_string()),
                         Color::Red,
                     );
-                    Error::other(E.to_string())
+                    io::Error::other(E.to_string())
                 })?
                 .push(SYNC_FILE_NAME.to_string());
 

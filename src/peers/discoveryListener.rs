@@ -1,5 +1,5 @@
 use std::{
-    io::{self, Error},
+    io,
     net::UdpSocket,
 };
 
@@ -15,7 +15,7 @@ pub fn init() -> io::Result<()> {
             &format!("[ERROR] [DISCOVERY_LISTNER] {}", E.to_string()),
             Color::Red,
         );
-        Error::new(E.kind(), E.to_string())
+        io::Error::new(E.kind(), E.to_string())
     })?;
 
     let mut buf = [0u8; 1024];
@@ -31,7 +31,7 @@ pub fn init() -> io::Result<()> {
                 &format!("[ERROR] [DISCOVERY_LISTNER] {}", E.to_string()),
                 Color::Red,
             );
-            Error::new(E.kind(), E.to_string())
+            io::Error::new(E.kind(), E.to_string())
         })?
         .to_string();
 

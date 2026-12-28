@@ -3,7 +3,7 @@ use notify::{Event, RecursiveMode, Result, Watcher};
 use std::{
     collections::HashMap,
     fs,
-    io::{self, Error},
+    io,
     path::{Path, PathBuf},
     sync::mpsc,
     thread,
@@ -35,7 +35,7 @@ pub fn init() -> io::Result<()> {
             &format!("[ERROR] [FOLDER_WATCHER] {}", E.to_string()),
             Color::Red,
         );
-        Error::other(E.to_string())
+        io::Error::other(E.to_string())
     })?;
 
     watcher.watch(PATH, RecursiveMode::Recursive).map_err(|E| {
@@ -43,7 +43,7 @@ pub fn init() -> io::Result<()> {
             &format!("[ERROR] [FOLDER_WATCHER] {}", E.to_string()),
             Color::Red,
         );
-        Error::other(E.to_string())
+        io::Error::other(E.to_string())
     })?;
 
     // Debug message
@@ -191,7 +191,7 @@ pub fn init() -> io::Result<()> {
                                     &format!("[ERROR] [FOLDER_WATCHER] {}", E.to_string()),
                                     Color::Red,
                                 );
-                                Error::other(E.to_string())
+                                io::Error::other(E.to_string())
                             })?;
 
                             if let Some(INDEX) = IGNORE.iter().position(|path| path == &REL_PATH) {
@@ -232,7 +232,7 @@ pub fn init() -> io::Result<()> {
                                         &format!("[ERROR] [FOLDER_WATCHER] {:?}", EVENT_PATH),
                                         Color::Red,
                                     );
-                                    Error::new(
+                                    io::Error::new(
                                         std::io::ErrorKind::InvalidData,
                                         format!("[ERROR] [FOLDER_WATCHER] {:?}", EVENT_PATH),
                                     )

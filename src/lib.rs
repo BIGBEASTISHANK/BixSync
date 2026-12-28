@@ -4,7 +4,7 @@
 use colored::{Color, Colorize};
 use std::{
     env, fs,
-    io::{self, Error},
+    io,
     net::{IpAddr, UdpSocket},
     path::{Component, Path, PathBuf},
     sync::{LazyLock, Mutex},
@@ -32,7 +32,7 @@ pub static SelfIpAddr: LazyLock<io::Result<IpAddr>> = LazyLock::new(|| {
             &format!("[ERROR] [CRATE_SelfIpAddr] {}", E.to_string()),
             Color::Red,
         );
-        Error::new(E.kind(), E.to_string())
+        io::Error::new(E.kind(), E.to_string())
     })?;
 
     socket.connect("8.8.8.8:80").map_err(|E| {
