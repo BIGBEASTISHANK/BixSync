@@ -44,7 +44,7 @@ fn globalConfigChecker() -> io::Result<()> {
 
         let JSON = serde_json::to_string_pretty(&CONFIG)?;
 
-        let _ = fs::write(PATH, JSON);
+        fs::write(PATH, JSON)?;
     }
 
     Ok(())
