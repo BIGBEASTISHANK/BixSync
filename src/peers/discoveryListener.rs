@@ -1,7 +1,4 @@
-use std::{
-    io,
-    net::UdpSocket,
-};
+use std::{io, net::UdpSocket};
 
 use colored::Color;
 
@@ -12,7 +9,7 @@ pub fn init() -> io::Result<()> {
 
     let SOCKET = UdpSocket::bind(format!("0.0.0.0:{}", crate::PORT)).map_err(|E| {
         crate::DebugLog(
-            &format!("[ERROR] [DISCOVERY_LISTNER] {}", E.to_string()),
+            &format!("[ERROR] [DISCOVERY_LISTENER] {}", E.to_string()),
             Color::Red,
         );
         io::Error::new(E.kind(), E.to_string())
@@ -28,7 +25,7 @@ pub fn init() -> io::Result<()> {
         .as_ref()
         .map_err(|E| {
             crate::DebugLog(
-                &format!("[ERROR] [DISCOVERY_LISTNER] {}", E.to_string()),
+                &format!("[ERROR] [DISCOVERY_LISTENER] {}", E.to_string()),
                 Color::Red,
             );
             io::Error::new(E.kind(), E.to_string())
@@ -39,7 +36,7 @@ pub fn init() -> io::Result<()> {
         let (SIZE, SENDER) = match SOCKET.recv_from(&mut buf) {
             Ok(X) => X,
             Err(E) => {
-                crate::DebugLog(&format!("[ERROR] [DISCOVERY_LISTNER] {}", E), Color::Red);
+                crate::DebugLog(&format!("[ERROR] [DISCOVERY_LISTENER] {}", E), Color::Red);
                 continue;
             }
         };

@@ -10,7 +10,7 @@ pub fn init(PATH: String, ipAddr: String) -> io::Result<()> {
     let manifestFileData = {
         let _LOCK = crate::MANIFEST_LOCK
             .lock()
-            .map_err(|_| io::Error::other("Manifest mutex poisoned"))?;
+            .map_err(|_| io::Error::other("[SEND_FILE] Manifest mutex poisoned"))?;
 
         fs::read(crate::MANIFEST_FILE())?
     };

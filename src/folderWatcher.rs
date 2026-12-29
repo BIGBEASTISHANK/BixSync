@@ -2,8 +2,7 @@ use colored::Color;
 use notify::{Event, RecursiveMode, Result, Watcher};
 use std::{
     collections::HashMap,
-    fs,
-    io,
+    fs, io,
     path::{Path, PathBuf},
     sync::mpsc,
     thread,
@@ -234,19 +233,7 @@ pub fn init() -> io::Result<()> {
                         let PEERS = crate::peers::LoadPears();
 
                         for iter in PEERS {
-                            let PATH = EVENT_PATH
-                                .to_str()
-                                .ok_or_else(|| {
-                                    crate::DebugLog(
-                                        &format!("[ERROR] [FOLDER_WATCHER] {:?}", EVENT_PATH),
-                                        Color::Red,
-                                    );
-                                    io::Error::new(
-                                        std::io::ErrorKind::InvalidData,
-                                        format!("[ERROR] [FOLDER_WATCHER] {:?}", EVENT_PATH),
-                                    )
-                                })?
-                                .to_string();
+                            let PATH = PATH_STR.to_string();
                             let PEER = iter.to_string();
 
                             thread::spawn(move || {

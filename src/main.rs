@@ -1,7 +1,7 @@
 #![allow(nonstandard_style)]
 
-use bixsync::{folderWatcher, peers, sync, initializationChecks};
-use clap::{Parser, ArgAction};
+use bixsync::{folderWatcher, initializationChecks, peers, sync};
+use clap::{ArgAction, Parser};
 use colored::Color;
 use std::{io, thread};
 
@@ -40,15 +40,12 @@ fn main() -> io::Result<()> {
     let _CLI_ARGS = Cli::parse();
 
     // Initialization check
-    bixsync::DebugLog(
-        "Initialization Checks started...",
-        Color::Yellow,
-    );
+    bixsync::DebugLog("Initialization Checks started...", Color::Yellow);
 
     match initializationChecks::init() {
-        Ok(_) => {bixsync::DebugLog("Initialization check successfull", Color::Green)},
+        Ok(_) => bixsync::DebugLog("Initialization check successfull", Color::Green),
         Err(E) => {
-            bixsync::DebugLog(&format!("[ERROR] {}", E.to_string()), Color::Red);
+            bixsync::DebugLog(&format!("[ERROR] [MAIN] {}", E.to_string()), Color::Red);
             return Ok(());
         }
     }
@@ -56,10 +53,7 @@ fn main() -> io::Result<()> {
     println!(); // New Line
 
     // Debug Logs
-    bixsync::DebugLog(
-        "Starting all required threads",
-        Color::Yellow,
-    );
+    bixsync::DebugLog("Starting all required threads", Color::Yellow);
 
     // Starting threads
     let _ = thread::spawn(peers::broadcaster::init);

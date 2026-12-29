@@ -31,7 +31,7 @@ pub fn init() -> io::Result<()> {
                     crate::DebugLog("[TIMEOUT] Client exceeded read timeout", Color::Yellow);
                 } else {
                     crate::DebugLog(
-                        &format!("[ERROR] Error while handling client: {}", E),
+                        &format!("[ERROR] [RECEIVE_FILE] Error while handling client: {}", E),
                         Color::Red,
                     );
                 }

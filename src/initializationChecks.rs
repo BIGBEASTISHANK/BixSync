@@ -3,7 +3,7 @@ use std::{fs, io, path::Path};
 
 // Init function
 pub fn init() -> io::Result<()> {
-     // Global Config checker
+    // Global Config checker
     globalConfigChecker()?;
     crate::DebugLog("Global config check complete", Color::BrightMagenta);
 
@@ -31,7 +31,7 @@ fn globalConfigChecker() -> io::Result<()> {
     // Locking global config lock
     let _LOCK = crate::GLOBAL_CONFIG_LOCK
         .lock()
-        .map_err(|E| io::Error::other(E.to_string()))?;
+        .map_err(|E| io::Error::other(format!("[GLOBAL_CONFIG_CHECKER] {}", E.to_string())))?;
 
     let GCF_CLONE = crate::GLOBAL_CONFIG_FILE().clone();
     let PATH = Path::new(&GCF_CLONE);
