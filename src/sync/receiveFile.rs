@@ -106,6 +106,15 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
 
     tcp.read_exact(&mut sizeBuff)?;
     let MANIFEST_FILE_SIZE = u64::from_be_bytes(sizeBuff);
+
+    const MAX_MANIFEST_SIZE: u64 = 10 * 1024 * 1024;
+    if MANIFEST_FILE_SIZE == 0 || MANIFEST_FILE_SIZE > MAX_MANIFEST_SIZE {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "Manifest size exceeds maximum allowed limit",
+        ));
+    }
+
     crate::DebugLog(
         format!("Received manifest size: {} bytes", MANIFEST_FILE_SIZE).as_str(),
         Color::Green,
