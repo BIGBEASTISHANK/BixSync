@@ -259,11 +259,22 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
     let mut incomingManifestFile = File::create(&INCOMING_MANIFEST_FILE_PATH)?;
     crate::DebugLog("Manifest file created", Color::BrightWhite);
 
-    receiveFile(&mut tcp, &mut incomingManifestFile, MANIFEST_FILE_SIZE)?;
+    if let Err(E) = receiveFile(&mut tcp, &mut incomingManifestFile, MANIFEST_FILE_SIZE) {
+        drop(incomingManifestFile);
+        let _ = fs::remove_file(&INCOMING_MANIFEST_FILE_PATH);
+        return Err(E);
+    }
+
     crate::DebugLog("Manifest file received & saved", Color::Green);
     drop(incomingManifestFile);
 
-    let mut incomingManifestFile = File::open(&INCOMING_MANIFEST_FILE_PATH)?;
+    let mut incomingManifestFile = match File::open(&INCOMING_MANIFEST_FILE_PATH) {
+        Ok(f) => f,
+        Err(E) => {
+            let _ = fs::remove_file(&INCOMING_MANIFEST_FILE_PATH);
+            return Err(E);
+        }
+    };
 
     // Comparing manifest
     match compareManifest(&mut incomingManifestFile, SYNC_FILE_NAME.to_string()) {
