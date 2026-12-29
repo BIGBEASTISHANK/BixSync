@@ -9,12 +9,34 @@ use colored::Color;
 pub fn init() -> io::Result<()> {
     let MFP_CLONE = crate::MANIFEST_FILE().clone();
     let PATH = Path::new(&MFP_CLONE);
+    let FOLDER = match crate::CONFIG_FOLDER_LOCATION.get() {
+        Some(X) => X,
+        None => {
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "[MANIFEST_INIT] CONFIG_FOLDER_LOCATION value not found",
+            ));
+        }
+    };
 
     if !PATH.exists() {
+        match fs::create_dir_all(FOLDER) {
+            Ok(_) => {}
+            Err(E) => {
+                return Err(io::Error::new(
+                    E.kind(),
+                    format!("[MANIFEST_INIT] {}", E.to_string()),
+                ));
+            }
+        }
+
         match fs::write(PATH, "[]") {
             Ok(_) => {}
             Err(E) => {
-                return Err(io::Error::new(E.kind(), "Failed to create manifest directory"));
+                return Err(io::Error::new(
+                    E.kind(),
+                    format!("[MANIFEST_INIT] {}", E.to_string()),
+                ));
             }
         }
     }

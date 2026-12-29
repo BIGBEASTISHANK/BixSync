@@ -20,8 +20,17 @@ struct PendingEvent {
 
 pub fn init() -> io::Result<()> {
     // Folder checker / creator
-    let SFL_CLONE = crate::SYNC_FOLDER_LOCATION().clone();
-    let PATH = Path::new(&SFL_CLONE);
+    let SYNC_FOLDER_LOCATION_GETTER = match crate::SYNC_FOLDER_LOCATION.get() {
+        Some(X) => X,
+        None => {
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "SYNC_FOLDER_LOCATION value not found",
+            ));
+        }
+    };
+
+    let PATH = Path::new(SYNC_FOLDER_LOCATION_GETTER);
 
     if !PATH.exists() {
         fs::create_dir_all(PATH)?;
@@ -180,7 +189,7 @@ pub fn init() -> io::Result<()> {
                         };
 
                         let REL_PATH = PATH_STR
-                            .replace(&crate::SYNC_FOLDER_LOCATION(), "")
+                            .replace(SYNC_FOLDER_LOCATION_GETTER, "")
                             .trim_start_matches('/')
                             .to_string();
 

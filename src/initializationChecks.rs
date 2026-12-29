@@ -3,11 +3,7 @@ use std::{fs, io, path::Path};
 
 // Init function
 pub fn init() -> io::Result<()> {
-    // Manifest check
-    crate::manifest::init()?;
-    crate::DebugLog("Manifest check complete", Color::BrightMagenta);
-
-    // Global Config checker
+     // Global Config checker
     globalConfigChecker()?;
     crate::DebugLog("Global config check complete", Color::BrightMagenta);
 
@@ -22,6 +18,10 @@ pub fn init() -> io::Result<()> {
         ),
         Color::BrightMagenta,
     );
+
+    // Manifest check
+    crate::manifest::init()?;
+    crate::DebugLog("Manifest check complete", Color::BrightMagenta);
 
     Ok(())
 }
@@ -69,7 +69,26 @@ fn getCurrentRoom() -> io::Result<()> {
         .lock()
         .map_err(|E| io::Error::other(E.to_string()))?;
 
-    *CR = JSON.current_room;
+    *CR = JSON.current_room.to_string();
+
+    // Set file locations
+    match crate::CONFIG_FOLDER_LOCATION.set(format!(
+        "{}/{}",
+        crate::BASE_CONFIG_FOLDER_LOCATION(),
+        &JSON.current_room
+    )) {
+        Ok(_) => {}
+        Err(E) => return Err(io::Error::other(E.to_string())),
+    }
+
+    match crate::SYNC_FOLDER_LOCATION.set(format!(
+        "{}/{}",
+        crate::BASE_SYNC_FOLDER_LOCATION(),
+        &JSON.current_room
+    )) {
+        Ok(_) => {}
+        Err(E) => return Err(io::Error::other(E.to_string())),
+    }
 
     Ok(())
 }

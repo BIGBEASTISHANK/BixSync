@@ -112,7 +112,17 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
     );
 
     // Check for avaliable space
-    let AVAILABLE_DISK_SPACE_CHECK = fs2::available_space(crate::SYNC_FOLDER_LOCATION())?;
+    let SYNC_FOLDER_LOCATION_GETTER = match crate::SYNC_FOLDER_LOCATION.get() {
+        Some(X) => X,
+        None => {
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "SYNC_FOLDER_LOCATION value not found",
+            ));
+        }
+    };
+
+    let AVAILABLE_DISK_SPACE_CHECK = fs2::available_space(SYNC_FOLDER_LOCATION_GETTER)?;
 
     if SYNC_FILE_SIZE
         .checked_add(MANIFEST_FILE_SIZE)
@@ -197,15 +207,25 @@ fn handleClient(mut tcp: TcpStream) -> io::Result<()> {
     }
 
     // Path validator for sync file and manifest file
-    let SYNC_FILE_PATH = PathBuf::from(crate::SYNC_FOLDER_LOCATION()).join(format!(
+    let SYNC_FILE_PATH = PathBuf::from(SYNC_FOLDER_LOCATION_GETTER).join(format!(
         "{}.bixsync",
         SYNC_FILE_NAME.trim_start_matches("/")
     ));
 
-    let RENAME_SYNC_FILE_PATH = PathBuf::from(crate::SYNC_FOLDER_LOCATION())
+    let RENAME_SYNC_FILE_PATH = PathBuf::from(SYNC_FOLDER_LOCATION_GETTER)
         .join(format!("{}", SYNC_FILE_NAME.trim_start_matches("/")));
 
-    let INCOMING_MANIFEST_FILE_PATH = PathBuf::from(crate::CONFIG_FOLDER_LOCATION()).join(format!(
+    let CONFIG_FOLDER_LOCATION_GETTER = match crate::CONFIG_FOLDER_LOCATION.get() {
+        Some(X) => X,
+        None => {
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "CONFIG_FOLDER_LOCATION value not found",
+            ));
+        }
+    };
+
+    let INCOMING_MANIFEST_FILE_PATH = PathBuf::from(CONFIG_FOLDER_LOCATION_GETTER).join(format!(
         "{}_{}.bixsync",
         MANIFEST_FILE_NAME,
         SYNC_FILE_NAME

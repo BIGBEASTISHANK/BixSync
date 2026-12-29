@@ -3,11 +3,10 @@
 // Imports
 use colored::{Color, Colorize};
 use std::{
-    env, fs,
-    io,
+    env, fs, io,
     net::{IpAddr, UdpSocket},
     path::{Component, Path, PathBuf},
-    sync::{LazyLock, Mutex},
+    sync::{LazyLock, Mutex, OnceLock},
 };
 
 use serde::{Deserialize, Serialize};
@@ -64,6 +63,9 @@ pub static MAGIC: LazyLock<String> = LazyLock::new(|| {
 pub static MANIFEST_LOCK: Mutex<()> = Mutex::new(());
 pub static GLOBAL_CONFIG_LOCK: Mutex<()> = Mutex::new(());
 
+pub static SYNC_FOLDER_LOCATION: OnceLock<String> = OnceLock::new();
+pub static CONFIG_FOLDER_LOCATION: OnceLock<String> = OnceLock::new();
+
 // Debug Variables
 static ThreadCounter: Mutex<i8> = Mutex::new(0);
 
@@ -88,7 +90,7 @@ pub struct RoomDataStructure {
 }
 
 // Functions
-pub fn SYNC_FOLDER_LOCATION() -> String {
+pub fn BASE_SYNC_FOLDER_LOCATION() -> String {
     let HOME_DIR = env::var("HOME").unwrap_or_else(|E| {
         DebugLog(
             &format!("[ERROR] [SYNC_FOLDER_LOCATION] HOME not set: {}", E),
@@ -110,7 +112,7 @@ pub fn SYNC_FOLDER_LOCATION() -> String {
     SYNC_FOLDER.to_string_lossy().into_owned()
 }
 
-pub fn CONFIG_FOLDER_LOCATION() -> String {
+pub fn BASE_CONFIG_FOLDER_LOCATION() -> String {
     let HOME_DIR = env::var("HOME").unwrap_or_else(|E| {
         DebugLog(
             &format!("[ERROR] [CONFIG_FOLDER_LOCATION] HOME not set: {}", E),
@@ -136,21 +138,43 @@ pub fn CONFIG_FOLDER_LOCATION() -> String {
 }
 
 pub fn GLOBAL_CONFIG_FILE() -> String {
-    PathBuf::from(CONFIG_FOLDER_LOCATION())
+    PathBuf::from(&BASE_CONFIG_FOLDER_LOCATION())
         .join("config.json")
         .to_string_lossy()
         .into_owned()
 }
 
 pub fn PEERS_FILE() -> String {
-    PathBuf::from(CONFIG_FOLDER_LOCATION())
+    let PATH = match CONFIG_FOLDER_LOCATION.get() {
+        Some(X) => X,
+        None => {
+            DebugLog(
+                "[ERROR] [PEERS_FILE()]: CONFIG_FOLDER_LOCATION is empty",
+                Color::Red,
+            );
+            std::process::exit(1)
+        }
+    };
+
+    PathBuf::from(PATH)
         .join("peers.json")
         .to_string_lossy()
         .into_owned()
 }
 
 pub fn MANIFEST_FILE() -> String {
-    PathBuf::from(CONFIG_FOLDER_LOCATION())
+    let PATH = match CONFIG_FOLDER_LOCATION.get() {
+        Some(X) => X,
+        None => {
+            DebugLog(
+                "[ERROR] [MANIFEST_FILE()]: CONFIG_FOLDER_LOCATION is empty",
+                Color::Red,
+            );
+            std::process::exit(1)
+        }
+    };
+
+    PathBuf::from(PATH)
         .join(MANIFEST_FILE_NAME)
         .to_string_lossy()
         .into_owned()
