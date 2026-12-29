@@ -1,6 +1,6 @@
 [package]
 name = "bixsync"
-version = "2.38.1"
+version = "2.38.1-rc1"
 edition = "2024"
 
 [dependencies]
