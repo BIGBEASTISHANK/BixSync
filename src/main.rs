@@ -1,7 +1,7 @@
 #![allow(nonstandard_style)]
 
-use bixsync::{folderWatcher, peers, sync};
-use clap::{Parser, ArgAction};
+use bixsync::{folderWatcher, initializationChecks, peers, sync};
+use clap::{ArgAction, Parser};
 use colored::Color;
 use std::{io, thread};
 
@@ -28,55 +28,38 @@ OPTIONS:
 struct Cli {
     /// Display BixSync command reference
     #[arg(short = 'h', long = "help", action = ArgAction::Help)]
-    help: bool,
+    help: Option<bool>,
 
     /// Display installed BixSync version
     #[arg(short = 'V', long = "version", action = ArgAction::Version)]
-    version: bool,
+    version: Option<bool>,
 }
 
 fn main() -> io::Result<()> {
     // CLI Arguments
     let _CLI_ARGS = Cli::parse();
 
-    // Debug Logs
-    bixsync::DebugLog(
-        "Starting all required threads & initial check",
-        Color::Yellow,
-    );
+    // Initialization check
+    bixsync::DebugLog("Initialization Checks started...", Color::Yellow);
 
-    // Manifest checking
-    bixsync::manifest::init()?;
+    match initializationChecks::init() {
+        Ok(_) => bixsync::DebugLog("Initialization check successfull", Color::Green),
+        Err(E) => {
+            bixsync::DebugLog(&format!("[ERROR] [MAIN] {}", E.to_string()), Color::Red);
+            return Ok(());
+        }
+    }
+
+    println!(); // New Line
+
+    // Debug Logs
+    bixsync::DebugLog("Starting all required threads", Color::Yellow);
 
     // Starting threads
-    let BROADCASTER_THREAD = thread::spawn(peers::broadcaster::init);
-
-    let DISCOVERY_LISTNER_THREAD = thread::spawn(peers::discoveryListener::init);
-
-    let FOLDER_WATCHER_THREAD = thread::spawn(folderWatcher::init);
-
-    let RECEIVE_FILE_THREAD = thread::spawn(sync::receiveFile::init);
-
-    // Log when threads are finished
-    match BROADCASTER_THREAD.join() {
-        Ok(_) => println!("[INFO] Broadcaster thread finished."),
-        Err(_) => eprintln!("[ERROR] Broadcaster thread panicked."),
-    }
-
-    match DISCOVERY_LISTNER_THREAD.join() {
-        Ok(_) => println!("[INFO] Discovery listener thread finished."),
-        Err(_) => eprintln!("[ERROR] Discovery listener thread panicked."),
-    }
-
-    match FOLDER_WATCHER_THREAD.join() {
-        Ok(_) => println!("[INFO] Folder watcher thread finished."),
-        Err(_) => eprintln!("[ERROR] Folder watcher thread panicked."),
-    }
-
-    match RECEIVE_FILE_THREAD.join() {
-        Ok(_) => println!("[INFO] Receive file thread finished."),
-        Err(_) => eprintln!("[ERROR] Receive file thread panicked."),
-    }
+    let _ = thread::spawn(peers::broadcaster::init);
+    let _ = thread::spawn(peers::discoveryListener::init);
+    let _ = thread::spawn(folderWatcher::init);
+    let _ = thread::spawn(sync::receiveFile::init);
 
     loop {
         thread::park();

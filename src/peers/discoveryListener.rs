@@ -1,27 +1,50 @@
-use std::net::UdpSocket;
+use std::{io, net::UdpSocket};
 
 use colored::Color;
 
 use crate::peers;
 
-pub fn init() {
+pub fn init() -> io::Result<()> {
     let mut peers = peers::LoadPears();
 
-    let SOCKET = UdpSocket::bind(format!("0.0.0.0:{}", crate::PORT)).unwrap();
+    let SOCKET = UdpSocket::bind(format!("0.0.0.0:{}", crate::PORT)).map_err(|E| {
+        crate::DebugLog(
+            &format!("[ERROR] [DISCOVERY_LISTENER] {}", E.to_string()),
+            Color::Red,
+        );
+        io::Error::new(E.kind(), E.to_string())
+    })?;
 
     let mut buf = [0u8; 1024];
 
     // Debug Logs
-    println!("UDP listener started");
+    crate::DebugLog("UDP listener started", Color::BrightMagenta);
     crate::ThreadReady();
 
+    let SELF_IP = crate::SelfIpAddr
+        .as_ref()
+        .map_err(|E| {
+            crate::DebugLog(
+                &format!("[ERROR] [DISCOVERY_LISTENER] {}", E.to_string()),
+                Color::Red,
+            );
+            io::Error::new(E.kind(), E.to_string())
+        })?
+        .to_string();
+
     loop {
-        let (SIZE, SENDER) = SOCKET.recv_from(&mut buf).unwrap();
+        let (SIZE, SENDER) = match SOCKET.recv_from(&mut buf) {
+            Ok(X) => X,
+            Err(E) => {
+                crate::DebugLog(&format!("[ERROR] [DISCOVERY_LISTENER] {}", E), Color::Red);
+                continue;
+            }
+        };
 
         let IP = SENDER.ip().to_string();
 
         // Ignoring self
-        if IP == crate::SelfIpAddr.to_string() {
+        if IP == SELF_IP {
             continue;
         }
 

@@ -2,7 +2,7 @@ use colored::Color;
 use notify::{Event, RecursiveMode, Result, Watcher};
 use std::{
     collections::HashMap,
-    fs,
+    fs, io,
     path::{Path, PathBuf},
     sync::mpsc,
     thread,
@@ -17,23 +17,45 @@ struct PendingEvent {
     last_event: Instant,
 }
 
-pub fn init() -> Result<()> {
+pub fn init() -> io::Result<()> {
     // Folder checker / creator
-    let SFL_CLONE = crate::SYNC_FOLDER_LOCATION().clone();
-    let PATH = Path::new(&SFL_CLONE);
+    let SYNC_FOLDER_LOCATION_GETTER = match crate::SYNC_FOLDER_LOCATION.get() {
+        Some(X) => X,
+        None => {
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "SYNC_FOLDER_LOCATION value not found",
+            ));
+        }
+    };
+
+    let PATH = Path::new(SYNC_FOLDER_LOCATION_GETTER);
 
     if !PATH.exists() {
         fs::create_dir_all(PATH)?;
     }
 
     // Create a channel to receive the events.
-    let (tx, rx) = mpsc::channel::<Result<Event>>();
+    let (TX, RX) = mpsc::channel::<Result<Event>>();
 
-    let mut watcher = notify::recommended_watcher(tx)?;
-    watcher.watch(PATH, RecursiveMode::Recursive)?;
+    let mut watcher = notify::recommended_watcher(TX).map_err(|E| {
+        crate::DebugLog(
+            &format!("[ERROR] [FOLDER_WATCHER] {}", E.to_string()),
+            Color::Red,
+        );
+        io::Error::other(E.to_string())
+    })?;
+
+    watcher.watch(PATH, RecursiveMode::Recursive).map_err(|E| {
+        crate::DebugLog(
+            &format!("[ERROR] [FOLDER_WATCHER] {}", E.to_string()),
+            Color::Red,
+        );
+        io::Error::other(E.to_string())
+    })?;
 
     // Debug message
-    println!("FolderWatcher started");
+    crate::DebugLog("FolderWatcher started", Color::BrightMagenta);
     crate::ThreadReady();
 
     // Pending events
@@ -56,7 +78,7 @@ pub fn init() -> Result<()> {
             .unwrap_or(Duration::from_secs(60));
 
         // Calculate how long to wait for the next event or pending-event timeout
-        match rx.recv_timeout(WAIT) {
+        match RX.recv_timeout(WAIT) {
             Ok(Ok(EVENT)) => {
                 if EVENT.paths.is_empty() {
                     continue;
@@ -154,19 +176,33 @@ pub fn init() -> Result<()> {
                 if EVENT_PATH.exists() {
                     // Edit / create
                     if EVENT.write || EVENT.create {
+                        let Some(PATH_STR) = EVENT_PATH.to_str() else {
+                            crate::DebugLog(
+                                &format!(
+                                    "[ERROR] [FOLDER_WATCHER] Non-UTF-8 path: {:?}",
+                                    EVENT_PATH
+                                ),
+                                Color::Red,
+                            );
+                            continue;
+                        };
+
+                        let REL_PATH = PATH_STR
+                            .replace(SYNC_FOLDER_LOCATION_GETTER, "")
+                            .trim_start_matches('/')
+                            .to_string();
+
                         // Check if file should be ignored
                         let SHOULD_IGNORE = {
-                            let mut IGNORE = crate::IgnoreFileSync.lock().unwrap();
+                            let mut IGNORE = crate::IgnoreFileSync.lock().map_err(|E| {
+                                crate::DebugLog(
+                                    &format!("[ERROR] [FOLDER_WATCHER] {}", E.to_string()),
+                                    Color::Red,
+                                );
+                                io::Error::other(E.to_string())
+                            })?;
 
-                            let EVENT_PATH = EVENT_PATH
-                                .to_str()
-                                .unwrap()
-                                .replace(&crate::SYNC_FOLDER_LOCATION(), "")
-                                .trim_start_matches('/')
-                                .to_string();
-
-                            if let Some(INDEX) = IGNORE.iter().position(|path| path == &EVENT_PATH)
-                            {
+                            if let Some(INDEX) = IGNORE.iter().position(|path| path == &REL_PATH) {
                                 IGNORE.remove(INDEX);
                                 true
                             } else {
@@ -181,27 +217,23 @@ pub fn init() -> Result<()> {
                         // Debug Logs
                         println!();
                         crate::DebugLog(
-                            &format!(
-                                "Event Captured at: {}. Processing...",
-                                EVENT_PATH.to_string_lossy()
-                            ),
+                            &format!("Event Captured at: {}. Processing...", PATH_STR),
                             Color::Yellow,
                         );
 
-                        crate::manifest::manifestUpdate(
-                            &EVENT_PATH
-                                .to_str()
-                                .unwrap()
-                                .replace(&crate::SYNC_FOLDER_LOCATION(), "")[1..]
-                                .to_string(),
-                            None,
-                        )?;
+                        if let Err(E) = crate::manifest::manifestUpdate(&REL_PATH, None) {
+                            crate::DebugLog(
+                                &format!("[ERROR] [FOLDER_WATCHER] Manifest update failed: {}", E),
+                                Color::Red,
+                            );
+                            continue;
+                        }
 
                         // Open peers list
                         let PEERS = crate::peers::LoadPears();
 
                         for iter in PEERS {
-                            let PATH = EVENT_PATH.to_str().unwrap().to_string();
+                            let PATH = PATH_STR.to_string();
                             let PEER = iter.to_string();
 
                             thread::spawn(move || {

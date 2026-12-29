@@ -1,23 +1,42 @@
 use std::{
     fs::{self, File},
-    io::{self, Error, Read},
+    io::{self, Read},
     path::Path,
 };
 
 use colored::Color;
 
 pub fn init() -> io::Result<()> {
-    // Debug message
-    println!("Manifest checking started");
-
     let MFP_CLONE = crate::MANIFEST_FILE().clone();
     let PATH = Path::new(&MFP_CLONE);
+    let FOLDER = match crate::CONFIG_FOLDER_LOCATION.get() {
+        Some(X) => X,
+        None => {
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "[MANIFEST_INIT] CONFIG_FOLDER_LOCATION value not found",
+            ));
+        }
+    };
 
     if !PATH.exists() {
+        match fs::create_dir_all(FOLDER) {
+            Ok(_) => {}
+            Err(E) => {
+                return Err(io::Error::new(
+                    E.kind(),
+                    format!("[MANIFEST_INIT] {}", E.to_string()),
+                ));
+            }
+        }
+
         match fs::write(PATH, "[]") {
             Ok(_) => {}
-            Err(e) => {
-                return Err(Error::new(e.kind(), "Failed to create manifest directory"));
+            Err(E) => {
+                return Err(io::Error::new(
+                    E.kind(),
+                    format!("[MANIFEST_INIT] {}", E.to_string()),
+                ));
             }
         }
     }
@@ -68,8 +87,10 @@ pub fn manifestUpdate(PATH: &str, updateId: Option<i32>) -> io::Result<()> {
         crate::DebugLog(&format!("Added manifest for {}", PATH), Color::Magenta);
     }
 
-    let JSON = serde_json::to_string_pretty(&manifest)
-        .map_err(|e| io::Error::new(io::ErrorKind::Other, e))?;
+    let JSON = serde_json::to_string_pretty(&manifest).map_err(|E| {
+        crate::DebugLog(&format!("[ERROR] [MANIFEST] {}", E.to_string()), Color::Red);
+        E
+    })?;
 
     fs::write(crate::MANIFEST_FILE(), JSON)?;
     Ok(())

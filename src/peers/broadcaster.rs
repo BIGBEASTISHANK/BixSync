@@ -1,16 +1,36 @@
-use std::{net::UdpSocket, thread, time::Duration};
+use std::{io, net::UdpSocket, thread, time::Duration};
 
-pub fn init() {
-    let SOCKET = UdpSocket::bind("0.0.0.0:0").unwrap();
+use colored::Color;
+
+pub fn init() -> io::Result<()> {
+    let SOCKET = UdpSocket::bind("0.0.0.0:0").map_err(|E| {
+        crate::DebugLog(
+            &format!("[ERROR] [BROADCASTER] {}", E.to_string()),
+            Color::Red,
+        );
+
+        E
+    })?;
 
     // Debug Logs
-    println!("UDP broadcaster started");
+    crate::DebugLog("UDP broadcaster started", Color::BrightMagenta);
     crate::ThreadReady();
 
-    SOCKET.set_broadcast(true).unwrap();
+    SOCKET.set_broadcast(true).map_err(|E| {
+        crate::DebugLog(
+            &format!("[ERROR] [BROADCASTER] {}", E.to_string()),
+            Color::Red,
+        );
+
+        E
+    })?;
 
     loop {
-        let MSG = format!(r#"{{"app":"bixsync","port":{},"MAGIC":"{}"}}"#, crate::PORT, crate::MAGIC.as_str());
+        let MSG = format!(
+            r#"{{"app":"bixsync","port":{},"MAGIC":"{}"}}"#,
+            crate::PORT,
+            crate::MAGIC.as_str()
+        );
 
         let _ = SOCKET.send_to(MSG.as_bytes(), format!("255.255.255.255:{}", crate::PORT));
 

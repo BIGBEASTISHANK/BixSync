@@ -10,7 +10,7 @@ pub fn init(PATH: String, ipAddr: String) -> io::Result<()> {
     let manifestFileData = {
         let _LOCK = crate::MANIFEST_LOCK
             .lock()
-            .map_err(|_| io::Error::other("Manifest mutex poisoned"))?;
+            .map_err(|_| io::Error::other("[SEND_FILE] Manifest mutex poisoned"))?;
 
         fs::read(crate::MANIFEST_FILE())?
     };
@@ -27,7 +27,17 @@ pub fn init(PATH: String, ipAddr: String) -> io::Result<()> {
     let SYNC_SIZE = syncfile.metadata()?.len();
     let MANIFEST_SIZE = manifestFileData.len() as u64;
 
-    let FILE_NAME = &PATH.replace(&crate::SYNC_FOLDER_LOCATION(), "")[1..];
+    let SYNC_FOLDER_LOCATION_GETTER = match crate::SYNC_FOLDER_LOCATION.get() {
+        Some(X) => X,
+        None => {
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "SYNC_FOLDER_LOCATION value not found",
+            ));
+        }
+    };
+
+    let FILE_NAME = &PATH.replace(SYNC_FOLDER_LOCATION_GETTER, "")[1..];
 
     // Debug logs
     println!();
